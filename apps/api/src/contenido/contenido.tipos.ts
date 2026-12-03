@@ -10,10 +10,16 @@ export type Contacto = {
 };
 
 /** Banner principal del inicio. */
+export type ImagenBanner = {
+  url: string;
+  publicId: string;
+};
+
 export type Banner = {
   visible: boolean;
   titulo: string;
   subtitulo: string;
+  imagen: ImagenBanner | null;
 };
 
 /** Una pregunta frecuente con su respuesta. */
@@ -46,7 +52,7 @@ export type ClaveContenido = keyof ContenidoSitio;
 /** Contenido que se usa mientras Marce no haya cargado el suyo: vacío pero válido. */
 export const CONTENIDO_POR_DEFECTO: ContenidoSitio = {
   contacto: { whatsapp: '', email: '', instagram: '', tiktok: '' },
-  banner: { visible: false, titulo: '', subtitulo: '' },
+  banner: { visible: false, titulo: '', subtitulo: '', imagen: null },
   faq: { preguntas: [] },
   condiciones: { texto: '' },
 };

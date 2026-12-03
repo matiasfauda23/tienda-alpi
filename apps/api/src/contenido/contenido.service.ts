@@ -9,6 +9,7 @@ import {
   CONTENIDO_POR_DEFECTO,
   ContenidoSitio,
   Faq,
+  ImagenBanner,
 } from './contenido.tipos';
 import { BannerDto } from './dto/banner.dto';
 import { CondicionesDto } from './dto/condiciones.dto';
@@ -57,10 +58,20 @@ export class ContenidoService {
     return this.guardar('contacto', contacto);
   }
 
-  /** Guarda el banner del inicio. */
-  guardarBanner(dto: BannerDto): Promise<ContenidoSitio> {
-    const banner: Banner = { visible: dto.visible, titulo: dto.titulo, subtitulo: dto.subtitulo ?? '' };
+  /** Guarda los textos del banner, conservando la foto que ya tenía. */
+  async guardarBanner(dto: BannerDto): Promise<ContenidoSitio> {
+    const { imagen } = (await this.obtenerTodo()).banner;
+    const banner: Banner = { visible: dto.visible, titulo: dto.titulo, subtitulo: dto.subtitulo ?? '', imagen };
     return this.guardar('banner', banner);
+  }
+
+  /** Cambia (o quita, con null) la foto del banner; devuelve el contenido y la foto anterior. */
+  async reemplazarImagenBanner(
+    imagen: ImagenBanner | null,
+  ): Promise<{ contenido: ContenidoSitio; anterior: ImagenBanner | null }> {
+    const banner = (await this.obtenerTodo()).banner;
+    const contenido = await this.guardar('banner', { ...banner, imagen });
+    return { contenido, anterior: banner.imagen };
   }
 
   /** Guarda la lista completa de preguntas frecuentes. */
