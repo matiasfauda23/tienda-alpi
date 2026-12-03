@@ -25,6 +25,10 @@ export const CAMPOS_PRODUCTO = {
   precioDesde: true,
   categoria: { select: { id: true, nombre: true, slug: true, activa: true } },
   variantes: { select: CAMPOS_VARIANTE, orderBy: { orden: 'asc' as const } },
+  imagenes: {
+    select: { id: true, url: true, textoAlternativo: true, orden: true, esPrincipal: true },
+    orderBy: [{ esPrincipal: 'desc' as const }, { orden: 'asc' as const }],
+  },
 } satisfies Prisma.ProductoSelect;
 
 /** Un producto tal como lo devuelve la API. */

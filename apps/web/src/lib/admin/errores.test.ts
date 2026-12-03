@@ -8,9 +8,15 @@ describe('describirError', () => {
   });
 
   it('traduce los errores que NestJS genera en inglés', () => {
-    expect(describirError(new ErrorDeApiAdmin(413, 'File too large'))).toContain('máximo 2 MB');
+    expect(describirError(new ErrorDeApiAdmin(413, 'File too large'))).toContain('demasiado grande');
     expect(describirError(new ErrorDeApiAdmin(429, 'ThrottlerException'))).toContain('Demasiados pedidos');
     expect(describirError(new ErrorDeApiAdmin(500, 'Internal server error'))).toContain('error en el servidor');
+  });
+
+  it('muestra el motivo de un servicio no disponible', () => {
+    expect(describirError(new ErrorDeApiAdmin(503, 'La subida de fotos no está configurada.'))).toBe(
+      'La subida de fotos no está configurada.',
+    );
   });
 
   it('tiene un mensaje para errores de red', () => {

@@ -19,6 +19,7 @@ import {
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposProducto } from './campos-producto';
+import { SeccionFotos } from './seccion-fotos';
 import { SeccionVariantes } from './seccion-variantes';
 
 type PropsDatos = { producto: Producto; categorias: Categoria[]; alGuardar: (producto: Producto) => void };
@@ -111,6 +112,7 @@ function EditorProductoCargado({ id }: { id: string }) {
         categorias={ordenarCategorias(categorias.carga.datos)}
         alGuardar={producto.reemplazar}
       />
+      <SeccionFotos producto={datos} alCambiar={producto.reemplazar} />
       <SeccionVariantes producto={datos} alCambiar={producto.reemplazar} />
     </div>
   );

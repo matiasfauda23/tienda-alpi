@@ -20,6 +20,7 @@ const PRODUCTO: ProductoDetalle = {
   nuevo: false,
   activo: true,
   precioDesde: 10000,
+  imagenes: [],
   categoria: { id: ID_CATEGORIA, nombre: 'Mates', slug: 'mates', activa: true },
   variantes: [
     {

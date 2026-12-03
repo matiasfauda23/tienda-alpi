@@ -45,6 +45,14 @@ export type Variante = {
   preciosFijos: { escalaId: string; precioUnitario: number }[];
 };
 
+export type ImagenProducto = {
+  id: string;
+  url: string;
+  textoAlternativo: string;
+  orden: number;
+  esPrincipal: boolean;
+};
+
 export type Producto = {
   id: string;
   nombre: string;
@@ -56,6 +64,8 @@ export type Producto = {
   precioDesde: number;
   categoria: { id: string; nombre: string; slug: string; activa: boolean };
   variantes: Variante[];
+  // Opcional: los datos que quedaron en caché de antes de las fotos no lo traen
+  imagenes?: ImagenProducto[];
 };
 
 export type PaginaDeResultados<T> = {

@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { SaludModule } from './salud/salud.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { RevalidacionModule } from './revalidacion/revalidacion.module';
+import { ImagenesModule } from './imagenes/imagenes.module';
 
 /** Módulo raíz: configuración, límite de peticiones y módulos de la API. */
 @Module({
@@ -32,6 +33,7 @@ import { RevalidacionModule } from './revalidacion/revalidacion.module';
     AuditoriaModule,
     PlanillasModule,
     RevalidacionModule,
+    ImagenesModule,
   ],
   providers: [
     // Aplica el límite de peticiones a todos los endpoints
