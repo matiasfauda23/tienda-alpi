@@ -17,6 +17,12 @@ describe('armarUrlImagen', () => {
     expect(armarUrlImagen(URL_FOTO, { ancho: -5 })).toContain('w_1,');
   });
 
+  it('puede pedir JPG para las vistas previas', () => {
+    expect(armarUrlImagen(URL_FOTO, { ancho: 1200, alto: 630, recorte: 'fill', formato: 'jpg' })).toContain(
+      'w_1200,h_630,c_fill,f_jpg,q_auto/',
+    );
+  });
+
   it('no toca URLs que no son de Cloudinary', () => {
     expect(armarUrlImagen('https://otro.sitio/foto.jpg', { ancho: 600 })).toBe('https://otro.sitio/foto.jpg');
   });

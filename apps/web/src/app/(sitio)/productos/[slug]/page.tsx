@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { SelectorVariante } from '@/componentes/producto/selector-variante';
 import { Etiqueta } from '@/componentes/ui/etiqueta';
-import { IlustracionProducto } from '@/componentes/ui/ilustracion-producto';
+import { GaleriaProducto } from '@/componentes/producto/galeria-producto';
 import { obtenerContenido, obtenerEscalas } from '@/lib/api/consultas';
 import { obtenerProducto } from '@/lib/api/consultas-productos';
+import { armarUrlImagen, obtenerImagenesParaMostrar } from '@/lib/imagenes';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -15,9 +16,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const producto = await obtenerProducto(slug);
   if (!producto) return { title: 'Producto no encontrado' };
+  const descripcion =
+    producto.descripcion || `${producto.nombre}, ${producto.categoria.nombre.toLowerCase()} en Tienda Alpi.`;
+  const [principal] = obtenerImagenesParaMostrar(producto);
+  // Vista previa al compartir el link por WhatsApp o redes: 1200 x 630 en JPG
+  const imagenes = principal
+    ? [{
+        url: armarUrlImagen(principal.url, { ancho: 1200, alto: 630, recorte: 'fill', formato: 'jpg' }),
+        width: 1200,
+        height: 630,
+        alt: principal.textoAlternativo || producto.nombre,
+      }]
+    : undefined;
   return {
     title: producto.nombre,
-    description: producto.descripcion || `${producto.nombre}, ${producto.categoria.nombre.toLowerCase()} en Tienda Alpi.`,
+    description: descripcion,
+    openGraph: { title: producto.nombre, description: descripcion, images: imagenes },
   };
 }
 
@@ -57,10 +71,7 @@ async function DetalleProducto({ params }: Props) {
       </nav>
 
       <div className="grid gap-10 md:grid-cols-2">
-        <IlustracionProducto
-          categoria={producto.categoria.slug}
-          className="aspect-square w-full overflow-hidden rounded-3xl border border-borde"
-        />
+        <GaleriaProducto producto={producto} />
 
         <div className="flex flex-col gap-6">
           <div>

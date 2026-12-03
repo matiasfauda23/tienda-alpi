@@ -3,7 +3,13 @@ import type { ImagenProducto, Producto } from './api/tipos';
 const PATRON_CLOUDINARY = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/;
 const ANCHO_MAXIMO = 2000;
 
-export type OpcionesImagen = { ancho: number; alto?: number; recorte?: 'limit' | 'fill' };
+export type OpcionesImagen = {
+  ancho: number;
+  alto?: number;
+  recorte?: 'limit' | 'fill';
+  // 'jpg' para las vistas previas de WhatsApp y redes, que no siempre entienden WebP o AVIF
+  formato?: 'auto' | 'jpg';
+};
 
 /** Lleva una medida a un entero entre 1 y el máximo. */
 function limitarMedida(medida: number): number {
@@ -11,14 +17,14 @@ function limitarMedida(medida: number): number {
 }
 
 /** Arma la URL de Cloudinary con el tamaño pedido, el formato más liviano y calidad automática. */
-export function armarUrlImagen(url: string, { ancho, alto, recorte = 'limit' }: OpcionesImagen): string {
+export function armarUrlImagen(url: string, { ancho, alto, recorte = 'limit', formato = 'auto' }: OpcionesImagen): string {
   const partes = url.match(PATRON_CLOUDINARY);
   if (!partes) return url;
   const transformacion = [
     `w_${limitarMedida(ancho)}`,
     alto ? `h_${limitarMedida(alto)}` : null,
     `c_${recorte}`,
-    'f_auto',
+    `f_${formato}`,
     'q_auto',
   ]
     .filter(Boolean)

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Etiqueta } from '@/componentes/ui/etiqueta';
-import { IlustracionProducto } from '@/componentes/ui/ilustracion-producto';
+import { FotoProducto } from '@/componentes/ui/foto-producto';
 import type { Producto } from '@/lib/api/tipos';
 import { formatearPrecio } from '@/lib/formato';
 import {
@@ -42,7 +42,7 @@ export function TarjetaProducto({ producto }: { producto: Producto }) {
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-borde bg-superficie transition hover:-translate-y-0.5 hover:shadow-md"
     >
       <div className="relative">
-        <IlustracionProducto categoria={producto.categoria.slug} className="aspect-square w-full" />
+        <FotoProducto producto={producto} sizes="(min-width: 768px) 33vw, 50vw" className="aspect-square w-full" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {tieneOferta(producto) && <Etiqueta tono="oferta">Oferta</Etiqueta>}
           {producto.nuevo && <Etiqueta tono="acento">Nuevo</Etiqueta>}

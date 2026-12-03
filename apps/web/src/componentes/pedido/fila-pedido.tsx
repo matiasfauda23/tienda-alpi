@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ControlCantidad } from '@/componentes/ui/control-cantidad';
+import { FotoProducto } from '@/componentes/ui/foto-producto';
 import { formatearPrecio } from '@/lib/formato';
 import type { LineaResumen } from '@/lib/pedido/resumen';
 
@@ -16,6 +17,7 @@ export function FilaPedido({ linea, alCambiarCantidad, alQuitar }: Props) {
   const { producto, variante } = linea;
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-borde bg-superficie p-4 sm:flex-row sm:items-center">
+      <FotoProducto producto={producto} sizes="64px" className="size-16 shrink-0 rounded-xl" />
       <div className="flex-1">
         <Link
           href={`/productos/${producto.slug}`}
