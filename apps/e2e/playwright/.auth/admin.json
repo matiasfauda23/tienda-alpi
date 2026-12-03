@@ -2,20 +2,20 @@
   "cookies": [
     {
       "name": "alpi_refresh",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyZWJjMTkzMi02MzQxLTQ2YzYtYTBjOS0xOGIwZmQ1MDY5YzUiLCJlbWFpbCI6ImUyZUB0aWVuZGFhbHBpLnRlc3QiLCJqdGkiOiIwMGU4NTQ3NS05ZGUwLTRlZGItOTZiYi0zZGIxYmFhMTU0NjYiLCJpYXQiOjE3OTYyOTc0OTQsImV4cCI6MTc5NjkwMjI5NH0.9btRCfvPKnU9Z-gCImeXtGZFsgR_D_H6V2wi1ieJ_Ok",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzY2JjZWU2Yi04NDUxLTQwNWEtOTE0Zi0wY2NmZDRkYmEwZTYiLCJlbWFpbCI6ImUyZUB0aWVuZGFhbHBpLnRlc3QiLCJqdGkiOiI5MTZkNTY2NC1mMGIwLTRmYmYtOTFjNi1iYTY0MGM5Yzc1MjYiLCJpYXQiOjE3OTYyOTg2MjQsImV4cCI6MTc5NjkwMzQyNH0.36BupKrL_msRsv6Nx_M-fBNtrHiwK-mqn689y6SWQoE",
       "domain": "localhost",
       "path": "/api/auth",
-      "expires": 1796902294.755513,
+      "expires": 1796903424.117673,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Strict"
     },
     {
       "name": "alpi_acceso",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyZWJjMTkzMi02MzQxLTQ2YzYtYTBjOS0xOGIwZmQ1MDY5YzUiLCJlbWFpbCI6ImUyZUB0aWVuZGFhbHBpLnRlc3QiLCJpYXQiOjE3OTYyOTc0OTQsImV4cCI6MTc5NjI5ODM5NH0.DQlVSdNpAjyAZ7QI83qpu_5NdwhyqOC4vWNsoVCHlT8",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzY2JjZWU2Yi04NDUxLTQwNWEtOTE0Zi0wY2NmZDRkYmEwZTYiLCJlbWFpbCI6ImUyZUB0aWVuZGFhbHBpLnRlc3QiLCJpYXQiOjE3OTYyOTg2MjQsImV4cCI6MTc5NjI5OTUyNH0.VstVIE7iIUgLEbg_axf7VN9Rx_CkmCSJ3LvxzTQuWtA",
       "domain": "localhost",
       "path": "/api",
-      "expires": 1796298394.755405,
+      "expires": 1796299524.117533,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Strict"

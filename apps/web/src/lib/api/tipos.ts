@@ -7,10 +7,14 @@ export type Contacto = {
   tiktok: string;
 };
 
+export type ImagenBanner = { url: string; publicId: string };
+
 export type Banner = {
   visible: boolean;
   titulo: string;
   subtitulo: string;
+  // Opcional: el contenido que quedó en caché de antes de la foto no lo trae
+  imagen?: ImagenBanner | null;
 };
 
 export type PreguntaFrecuente = {

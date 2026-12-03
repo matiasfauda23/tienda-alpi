@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Banner } from '@/lib/api/tipos';
 import { IlustracionProducto } from '../ui/ilustracion-producto';
@@ -9,7 +10,36 @@ const TEXTOS_POR_DEFECTO = {
     'Cuanto más llevás, menos pagás por unidad. Armá tu pedido combinando productos y colores, mirá el precio al instante y consultalo por WhatsApp.',
 };
 
-/** Portada del inicio: título, subtítulo y accesos principales. */
+/** Composición con los dibujos de los productos, para cuando no hay foto. */
+function Ilustraciones() {
+  return (
+    <div className="grid grid-cols-2 gap-4" aria-hidden="true">
+      <IlustracionProducto categoria="mates" className="aspect-square rounded-3xl" />
+      <IlustracionProducto categoria="termos" className="aspect-square rounded-3xl" />
+      <IlustracionProducto categoria="vasos" className="aspect-square rounded-3xl" />
+      <IlustracionProducto categoria="bombillas" className="aspect-square rounded-3xl" />
+    </div>
+  );
+}
+
+/** Foto del banner, cargada con prioridad porque es lo primero que se ve. */
+function FotoPortada({ url }: { url: string }) {
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-superficie">
+      <Image
+        src={url}
+        alt=""
+        fill
+        sizes="(min-width: 768px) 50vw, 100vw"
+        loading="eager"
+        fetchPriority="high"
+        className="object-cover"
+      />
+    </div>
+  );
+}
+
+/** Portada del inicio: título, subtítulo, accesos principales y la foto (o las ilustraciones). */
 export function Portada({ banner }: { banner: Banner }) {
   const usarBanner = banner.visible && banner.titulo;
   const titulo = usarBanner ? banner.titulo : TEXTOS_POR_DEFECTO.titulo;
@@ -34,13 +64,7 @@ export function Portada({ banner }: { banner: Banner }) {
         </div>
       </div>
 
-      {/* Mientras no haya fotos, una composición con los dibujos de los productos */}
-      <div className="grid grid-cols-2 gap-4" aria-hidden="true">
-        <IlustracionProducto categoria="mates" className="aspect-square rounded-3xl" />
-        <IlustracionProducto categoria="termos" className="aspect-square rounded-3xl" />
-        <IlustracionProducto categoria="vasos" className="aspect-square rounded-3xl" />
-        <IlustracionProducto categoria="bombillas" className="aspect-square rounded-3xl" />
-      </div>
+      {banner.imagen ? <FotoPortada url={banner.imagen.url} /> : <Ilustraciones />}
     </section>
   );
 }

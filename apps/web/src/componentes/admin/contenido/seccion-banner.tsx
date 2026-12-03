@@ -8,19 +8,26 @@ import { useEdicion } from '@/lib/admin/edicion';
 import { hayErrores } from '@/lib/admin/formulario-producto';
 import { ESTILOS_ADMIN } from '../comunes';
 import { Campo } from '../producto/campo';
+import { FotoBanner } from './foto-banner';
 import { PieSeccion } from './pie-seccion';
 
+type TextosBanner = Pick<Banner, 'visible' | 'titulo' | 'subtitulo'>;
 type Props = { banner: Banner; alGuardar: (contenido: ContenidoSitio) => void };
 
-/** Banner del inicio: título, subtítulo, visibilidad y una vista previa. */
+/** Separa los textos del banner (se editan con el botón Guardar) de su foto (se guarda aparte). */
+function extraerTextos(banner: Banner): TextosBanner {
+  return { visible: banner.visible, titulo: banner.titulo, subtitulo: banner.subtitulo };
+}
+
+/** Banner del inicio: textos con vista previa, y la foto que se guarda al instante. */
 export function SeccionBanner({ banner, alGuardar }: Props) {
-  const edicion = useEdicion(banner);
+  const edicion = useEdicion(extraerTextos(banner));
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const { borrador } = edicion;
   const errores = validarBanner(borrador);
   const visibles = edicion.mostrarErrores ? errores : {};
 
-  /** Valida y guarda el banner. */
+  /** Valida y guarda los textos (la API conserva la foto). */
   async function guardar() {
     edicion.intentarGuardar();
     if (hayErrores(errores)) return;
@@ -30,7 +37,7 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
     );
     if (resultado.ok) {
       alGuardar(resultado.valor);
-      edicion.confirmarGuardado(resultado.valor.banner);
+      edicion.confirmarGuardado(extraerTextos(resultado.valor.banner));
     }
   }
 
@@ -44,7 +51,7 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
             onChange={(evento) => edicion.cambiar({ ...borrador, visible: evento.target.checked })}
             className="size-4 accent-acento"
           />
-          Mostrar el banner en el inicio (si no, se usan los textos por defecto)
+          Usar estos textos en el inicio (si no, se usan los textos por defecto)
         </label>
         <Campo etiqueta={`Título (${borrador.titulo.length}/80)`} error={visibles.titulo}>
           <input
@@ -64,7 +71,7 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
           />
         </Campo>
         <div className={`rounded-2xl bg-acento-suave p-6 ${borrador.visible ? '' : 'opacity-50'}`} aria-hidden="true">
-          <p className="mb-1 text-xs uppercase tracking-wide text-acento-tinta">Vista previa</p>
+          <p className="mb-1 text-xs uppercase tracking-wide text-acento-tinta">Vista previa del texto</p>
           <p className="font-titulos text-2xl text-texto">{borrador.titulo || 'Título del banner'}</p>
           {borrador.subtitulo && <p className="mt-1 text-texto-suave">{borrador.subtitulo}</p>}
         </div>
@@ -76,6 +83,9 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
         error={error}
         alGuardar={guardar}
       />
+      <div className="mt-6">
+        <FotoBanner imagen={banner.imagen} alGuardar={alGuardar} />
+      </div>
     </>
   );
 }
