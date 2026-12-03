@@ -23,7 +23,8 @@
     "prisma:migrar": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "admin:crear": "tsx scripts/crear-administrador.ts",
-    "datos:demo": "tsx scripts/cargar-datos-demo.ts"
+    "datos:demo": "tsx scripts/cargar-datos-demo.ts",
+    "migrar:produccion": "prisma migrate deploy"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

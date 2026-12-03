@@ -14,7 +14,10 @@
     "web:dev": "pnpm --filter @tienda-alpi/web dev",
     "tipos": "pnpm --filter @tienda-alpi/api exec tsc --noEmit -p tsconfig.build.json && pnpm --filter @tienda-alpi/web exec tsc --noEmit",
     "verificar": "pnpm build:precios && pnpm tipos && pnpm test",
-    "e2e": "pnpm --filter @tienda-alpi/e2e test:e2e"
+    "e2e": "pnpm --filter @tienda-alpi/e2e test:e2e",
+    "build:api": "pnpm build:precios && pnpm --filter @tienda-alpi/api build",
+    "start:api": "pnpm --filter @tienda-alpi/api migrar:produccion && pnpm --filter @tienda-alpi/api start:prod",
+    "build:web": "pnpm build:precios && pnpm --filter @tienda-alpi/web build"
   },
   "engines": {
     "node": ">=24"
