@@ -29,3 +29,22 @@ export async function obtenerProducto(slug: string): Promise<Producto | null> {
     throw error;
   }
 }
+
+const PRODUCTOS_POR_PAGINA_SITEMAP = 48;
+const PAGINAS_MAXIMAS_SITEMAP = 50;
+
+/** Trae los slugs de todos los productos visibles, de a 48 por pedido (para el sitemap). */
+export async function obtenerSlugsDeProductos(): Promise<string[]> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('productos');
+  const slugs: string[] = [];
+  for (let pagina = 1; pagina <= PAGINAS_MAXIMAS_SITEMAP; pagina += 1) {
+    const resultado = await pedirALaApi<PaginaDeResultados<Producto>>(
+      `/productos?porPagina=${PRODUCTOS_POR_PAGINA_SITEMAP}&pagina=${pagina}`,
+    );
+    slugs.push(...resultado.items.map((producto) => producto.slug));
+    if (pagina >= resultado.totalPaginas) break;
+  }
+  return slugs;
+}

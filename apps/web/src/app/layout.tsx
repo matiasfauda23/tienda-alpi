@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Fraunces, Manrope } from 'next/font/google';
+import { obtenerUrlSitio } from '@/lib/sitio';
 import './globals.css';
 
 // Next descarga las fuentes al compilar y las sirve desde el mismo sitio (sin pedirlas a Google en cada visita)
@@ -8,6 +9,7 @@ const fuenteTexto = Manrope({ subsets: ['latin'], variable: '--font-manrope', di
 
 /** Título y descripción por defecto de todas las páginas (cada página puede pisarlos). */
 export const metadata: Metadata = {
+  metadataBase: new URL(obtenerUrlSitio()),
   title: {
     default: 'Tienda Alpi · Mates térmicos, vasos y bombillas',
     template: '%s · Tienda Alpi',
