@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { useSesion } from '@/lib/admin/sesion';
 import { esEnlaceActivo } from '@/lib/admin/utilidades';
+import { AvisoError } from './comunes';
 
 const ENLACES_ADMIN = [
   { href: '/admin', texto: 'Inicio' },
@@ -17,6 +19,22 @@ const ENLACES_ADMIN = [
 export function EncabezadoAdmin({ email }: { email: string }) {
   const rutaActual = usePathname();
   const { salir } = useSesion();
+  const [saliendo, setSaliendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** Cierra la sesión de este dispositivo; si no hay conexión, avisa que sigue abierta. */
+  async function cerrarSesion() {
+    setSaliendo(true);
+    setError(null);
+    try {
+      await salir();
+    } catch {
+      setError('No pudimos cerrar la sesión: seguís conectado. Probá de nuevo cuando tengas señal.');
+    } finally {
+      setSaliendo(false);
+    }
+  }
+
   return (
     <header className="border-b border-borde bg-superficie">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
@@ -45,10 +63,16 @@ export function EncabezadoAdmin({ email }: { email: string }) {
           <a href="/" target="_blank" rel="noopener noreferrer" className="text-texto-suave underline hover:text-texto">
             Ver tienda
           </a>
-          <button type="button" onClick={salir} className="font-semibold text-oferta hover:underline">
+          <button
+            type="button"
+            onClick={cerrarSesion}
+            disabled={saliendo}
+            className="font-semibold text-oferta hover:underline disabled:opacity-50"
+          >
             Salir
           </button>
         </div>
+        <AvisoError mensaje={error} />
       </div>
     </header>
   );

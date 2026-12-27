@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { ADMIN_E2E, URL_WEB } from '../../configuracion';
+import { ADMIN_E2E, RUTA_SESION, URL_WEB } from '../../configuracion';
 
 /** Borra solo la cookie de acceso, como si hubieran pasado los 15 minutos: el panel tiene que renovar la sesión. */
 async function vencerAcceso(contexto: BrowserContext): Promise<void> {
@@ -11,6 +11,11 @@ async function comprobarSesionActiva(pagina: Page): Promise<void> {
   await pagina.goto(`${URL_WEB}/admin/productos`);
   await expect(pagina.getByRole('heading', { level: 1, name: 'Productos' })).toBeVisible();
 }
+
+// Renovar cambia los tokens: se guardan los últimos para que los tests siguientes no usen unos ya reemplazados
+test.afterEach(async ({ context }) => {
+  await context.storageState({ path: RUTA_SESION });
+});
 
 test('la compu y el celular tienen sesiones independientes, y salir cierra solo la propia', async ({
   page: compu,
@@ -43,4 +48,35 @@ test('la compu y el celular tienen sesiones independientes, y salir cierra solo 
   await vencerAcceso(contextoCompu);
   await comprobarSesionActiva(compu);
   await contextoCelular.close();
+});
+
+test('un corte de señal al renovar la sesión no saca del formulario', async ({ page, context }) => {
+  await page.goto('/admin/productos/nuevo');
+  await page.getByLabel('Nombre', { exact: true }).fill('Mate con mala señal');
+  await page.getByLabel('Categoría').selectOption({ label: 'Mates' });
+  await page.getByLabel('SKU (código)').fill('MATE-SENAL');
+  await page.getByLabel('Nombre (color o modelo)').fill('Único');
+  await page.getByLabel('Precio ($)', { exact: true }).fill('12000');
+  await page.getByLabel('Stock').fill('5');
+  // Oculto: así no cambia el catálogo que miran otros tests
+  await page.getByLabel('Visible en la tienda').uncheck();
+
+  await vencerAcceso(context);
+  await page.route('**/api/auth/refrescar', (ruta) => ruta.abort());
+  await page.getByRole('button', { name: 'Crear producto' }).click();
+  await expect(page.getByText('Lo que escribiste sigue acá.')).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/productos\/nuevo/);
+  await expect(page.getByLabel('Nombre', { exact: true })).toHaveValue('Mate con mala señal');
+
+  await page.unroute('**/api/auth/refrescar');
+  await page.getByRole('button', { name: 'Crear producto' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mate con mala señal' })).toBeVisible();
+});
+
+test('salir sin señal avisa que la sesión sigue abierta', async ({ page }) => {
+  await page.goto('/admin');
+  await page.route('**/api/auth/salir', (ruta) => ruta.abort());
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page.getByText('No pudimos cerrar la sesión')).toBeVisible();
+  await expect(page.getByText('¿Qué querés actualizar hoy?')).toBeVisible();
 });

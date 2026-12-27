@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ErrorDeApiAdmin } from './cliente-admin';
-import { describirError } from './errores';
+import { ErrorDeApiAdmin, ErrorDeConexion } from './cliente-admin';
+import { describirError, describirErrorDeAccion } from './errores';
 
 describe('describirError', () => {
   it('muestra los mensajes de validación de la API tal cual', () => {
@@ -21,5 +21,17 @@ describe('describirError', () => {
 
   it('tiene un mensaje para errores de red', () => {
     expect(describirError(new TypeError('Failed to fetch'))).toContain('No se pudo conectar');
+  });
+});
+
+describe('describirErrorDeAccion', () => {
+  it('sin conexión, aclara que lo escrito no se perdió', () => {
+    expect(describirErrorDeAccion(new ErrorDeConexion())).toBe(
+      'No pudimos conectarnos. Lo que escribiste sigue acá. Probá de nuevo cuando tengas señal.',
+    );
+  });
+
+  it('los demás errores se describen igual que al cargar', () => {
+    expect(describirErrorDeAccion(new ErrorDeApiAdmin(400, 'El SKU ya existe.'))).toBe('El SKU ya existe.');
   });
 });

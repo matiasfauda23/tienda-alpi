@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import { ErrorDeSesion, pedirAdmin } from './cliente-admin';
-import { describirError } from './errores';
+import { describirError, describirErrorDeAccion } from './errores';
 import { useSesion } from './sesion';
 
 export type EstadoCarga<T> =
@@ -61,7 +61,7 @@ export function useAccionAdmin() {
       return { ok: true, valor: await accion() };
     } catch (errorDeAccion) {
       if (errorDeAccion instanceof ErrorDeSesion) marcarVencida();
-      else setError(describirError(errorDeAccion));
+      else setError(describirErrorDeAccion(errorDeAccion));
       return { ok: false };
     } finally {
       setEnCurso(false);

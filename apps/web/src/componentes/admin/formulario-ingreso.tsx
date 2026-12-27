@@ -37,6 +37,11 @@ export function FormularioIngreso() {
 
   return (
     <form method="post" onSubmit={alEnviar} className="flex flex-col gap-4">
+      {sesion.estado === 'inactiva' && sesion.vencida && (
+        <p role="status" className="rounded-lg bg-acento-suave px-3 py-2 text-sm text-acento-tinta">
+          Tu sesión venció. Ingresá de nuevo para seguir donde estabas.
+        </p>
+      )}
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-texto">
         Email
         <input name="email" type="email" autoComplete="username" required className={ESTILO_CAMPO} />

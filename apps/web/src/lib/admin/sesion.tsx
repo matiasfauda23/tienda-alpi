@@ -7,7 +7,7 @@ import type { Administrador } from './tipos';
 export type EstadoSesion =
   | { estado: 'verificando' }
   | { estado: 'activa'; administrador: Administrador }
-  | { estado: 'inactiva' }
+  | { estado: 'inactiva'; vencida: boolean }
   | { estado: 'error' };
 
 type ValorSesion = {
@@ -26,7 +26,7 @@ async function consultarSesion(): Promise<EstadoSesion> {
     const administrador = await pedirAdmin<Administrador>('/auth/yo');
     return { estado: 'activa', administrador };
   } catch (error) {
-    return error instanceof ErrorDeSesion ? { estado: 'inactiva' } : { estado: 'error' };
+    return error instanceof ErrorDeSesion ? { estado: 'inactiva', vencida: false } : { estado: 'error' };
   }
 }
 
@@ -55,13 +55,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       setSesion({ estado: 'activa', administrador });
     },
     salir: async () => {
-      try {
-        await pedirAdmin('/auth/salir', { metodo: 'POST' });
-      } finally {
-        setSesion({ estado: 'inactiva' });
-      }
+      // Si la API no responde, la sesión sigue abierta: el error llega a quien llamó y no se simula la salida
+      await pedirAdmin('/auth/salir', { metodo: 'POST' });
+      setSesion({ estado: 'inactiva', vencida: false });
     },
-    marcarVencida: () => setSesion({ estado: 'inactiva' }),
+    marcarVencida: () => setSesion({ estado: 'inactiva', vencida: true }),
     reintentar: () => {
       setSesion({ estado: 'verificando' });
       setIntento((actual) => actual + 1);

@@ -1,4 +1,4 @@
-import { ErrorDeApiAdmin } from './cliente-admin';
+import { ErrorDeApiAdmin, ErrorDeConexion } from './cliente-admin';
 
 /** Traduce cualquier error del panel a un mensaje claro para mostrar. */
 export function describirError(error: unknown): string {
@@ -10,4 +10,12 @@ export function describirError(error: unknown): string {
     return error.message;
   }
   return 'No se pudo conectar con el servidor. Probá de nuevo.';
+}
+
+/** Describe el error de un guardado: sin conexión, aclara que lo escrito no se perdió. */
+export function describirErrorDeAccion(error: unknown): string {
+  if (error instanceof ErrorDeConexion) {
+    return 'No pudimos conectarnos. Lo que escribiste sigue acá. Probá de nuevo cuando tengas señal.';
+  }
+  return describirError(error);
 }
