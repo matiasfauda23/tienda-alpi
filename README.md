@@ -26,6 +26,7 @@ Catálogo web de Tienda Alpi (mates térmicos, termos, vasos y bombillas) con pr
 - Exportación e importación de precios y stock en Excel, con vista previa de los cambios antes de aplicarlos.
 - Edición del contenido del sitio (banner, contacto, preguntas frecuentes y condiciones).
 - Registro de auditoría de cada cambio hecho desde el panel.
+- Borradores automáticos: lo que se escribe en un formulario se recupera si se recarga la página o vence la sesión. Se guardan en el navegador de ese dispositivo durante 7 días como máximo.
 
 ## Cómo funcionan los precios por escala
 

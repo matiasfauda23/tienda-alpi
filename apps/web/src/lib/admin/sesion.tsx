@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { borrarBorradoresDe, borrarBorradoresVencidos, obtenerAlmacen } from './borradores';
 import { ErrorDeSesion, pedirAdmin } from './cliente-admin';
 import type { Administrador } from './tipos';
 
@@ -37,6 +38,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let vigente = true;
+    borrarBorradoresVencidos(obtenerAlmacen());
     consultarSesion().then((estado) => {
       if (vigente) setSesion(estado);
     });
@@ -57,6 +59,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     salir: async () => {
       // Si la API no responde, la sesión sigue abierta: el error llega a quien llamó y no se simula la salida
       await pedirAdmin('/auth/salir', { metodo: 'POST' });
+      if (sesion.estado === 'activa') borrarBorradoresDe(obtenerAlmacen(), sesion.administrador.id);
       setSesion({ estado: 'inactiva', vencida: false });
     },
     marcarVencida: () => setSesion({ estado: 'inactiva', vencida: true }),

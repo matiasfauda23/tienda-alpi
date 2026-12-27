@@ -6,6 +6,7 @@ import { validarBanner } from '@/lib/admin/contenido-admin';
 import { useAccionAdmin } from '@/lib/admin/datos';
 import { useEdicion } from '@/lib/admin/edicion';
 import { hayErrores } from '@/lib/admin/formulario-producto';
+import { AvisoBorrador } from '../aviso-borrador';
 import { ESTILOS_ADMIN } from '../comunes';
 import { Campo } from '../producto/campo';
 import { FotoBanner } from './foto-banner';
@@ -21,7 +22,7 @@ function extraerTextos(banner: Banner): TextosBanner {
 
 /** Banner del inicio: textos con vista previa, y la foto que se guarda al instante. */
 export function SeccionBanner({ banner, alGuardar }: Props) {
-  const edicion = useEdicion(extraerTextos(banner));
+  const edicion = useEdicion(extraerTextos(banner), { formulario: 'banner' });
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const { borrador } = edicion;
   const errores = validarBanner(borrador);
@@ -41,8 +42,11 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <>
+      <AvisoBorrador borrador={edicion} />
       <div className="grid gap-4">
         <label className="flex items-center gap-2 text-sm text-texto">
           <input

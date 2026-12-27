@@ -16,6 +16,8 @@ import {
   hayErrores,
   validarBorradorProducto,
 } from '@/lib/admin/formulario-producto';
+import { useBorrador } from '@/lib/admin/use-borrador';
+import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposProducto } from './campos-producto';
@@ -26,7 +28,8 @@ type PropsDatos = { producto: Producto; categorias: Categoria[]; alGuardar: (pro
 
 /** Datos generales del producto: se guardan solo los campos que cambiaron. */
 function SeccionDatosProducto({ producto, categorias, alGuardar }: PropsDatos) {
-  const [borrador, setBorrador] = useState(() => crearBorradorProducto(producto));
+  const edicion = useBorrador({ formulario: 'producto', id: producto.id, original: crearBorradorProducto(producto) });
+  const borrador = edicion.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const { ejecutar, enCurso, error } = useAccionAdmin();
@@ -43,21 +46,25 @@ function SeccionDatosProducto({ producto, categorias, alGuardar }: PropsDatos) {
       pedirAdmin<Producto>(`/admin/productos/${producto.id}`, { metodo: 'PATCH', cuerpo: cambios }),
     );
     if (resultado.ok) {
+      edicion.confirmarGuardado(crearBorradorProducto(resultado.valor));
       alGuardar(resultado.valor);
       setMostrarErrores(false);
       setGuardado(true);
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <form onSubmit={guardar} className={ESTILO_TARJETA}>
       <h2 className="mb-4 font-titulos text-xl text-texto">Datos del producto</h2>
+      <AvisoBorrador borrador={edicion} />
       <CamposProducto
         borrador={borrador}
         errores={mostrarErrores ? errores : {}}
         categorias={categorias}
         alCambiar={(nuevo) => {
-          setBorrador(nuevo);
+          edicion.cambiar(nuevo);
           setGuardado(false);
         }}
       />

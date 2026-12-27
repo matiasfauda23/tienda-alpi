@@ -7,6 +7,7 @@ import { useAccionAdmin } from '@/lib/admin/datos';
 import { useEdicion } from '@/lib/admin/edicion';
 import { hayErrores } from '@/lib/admin/formulario-producto';
 import { crearEnlaceWhatsApp } from '@/lib/whatsapp';
+import { AvisoBorrador } from '../aviso-borrador';
 import { ESTILOS_ADMIN } from '../comunes';
 import { Campo } from '../producto/campo';
 import { PieSeccion } from './pie-seccion';
@@ -15,7 +16,7 @@ type Props = { contacto: Contacto; alGuardar: (contenido: ContenidoSitio) => voi
 
 /** WhatsApp, email y redes sociales del negocio. */
 export function SeccionContacto({ contacto, alGuardar }: Props) {
-  const edicion = useEdicion(contacto);
+  const edicion = useEdicion(contacto, { formulario: 'contacto' });
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const { borrador } = edicion;
   const errores = validarContacto(borrador);
@@ -39,8 +40,11 @@ export function SeccionContacto({ contacto, alGuardar }: Props) {
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <>
+      <AvisoBorrador borrador={edicion} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="WhatsApp (con código de país, sin 0 ni 15)" error={visibles.whatsapp}>
           <input

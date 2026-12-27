@@ -14,14 +14,25 @@ import {
   sonDistintosPreciosFijos,
   validarBorradorPreciosFijos,
 } from '@/lib/admin/precios-fijos';
+import { useBorrador } from '@/lib/admin/use-borrador';
+import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 
 type Props = { producto: Producto; variante: Variante; alCambiar: (producto: Producto) => void };
 
+/** Nombre con el que se guarda el borrador de los precios fijos de una variante. */
+export const FORMULARIO_PRECIOS_FIJOS = 'precios-fijos';
+
 /** Tabla para poner precios redondos por escala; vacío = se usa el porcentaje de la escala. */
 export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
   const { carga, recargar } = useDatosAdmin<EscalaPrecio[]>('/escalas');
-  const [borrador, setBorrador] = useState(() => crearBorradorPreciosFijos(variante));
+  const edicion = useBorrador({
+    formulario: FORMULARIO_PRECIOS_FIJOS,
+    id: variante.id,
+    original: crearBorradorPreciosFijos(variante),
+    modelo: {},
+  });
+  const borrador = edicion.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const { ejecutar, enCurso, error } = useAccionAdmin();
@@ -35,9 +46,10 @@ export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
   const vistaPrevia = calcularPreciosPorEscala({ ...variante, preciosFijos: precios }, escalas);
   const hayCambios = sonDistintosPreciosFijos(variante.preciosFijos, precios);
 
-  /** Cambia el precio fijo de una escala (solo dígitos). */
+  /** Cambia el precio fijo de una escala (solo dígitos); vacío es lo mismo que no tenerlo. */
   function cambiar(escalaId: string, texto: string) {
-    setBorrador({ ...borrador, [escalaId]: soloDigitos(texto) });
+    const nuevo = { ...borrador, [escalaId]: soloDigitos(texto) };
+    edicion.cambiar(Object.fromEntries(Object.entries(nuevo).filter(([, precio]) => precio !== '')));
     setGuardado(false);
   }
 
@@ -52,14 +64,19 @@ export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
       }),
     );
     if (resultado.ok) {
+      const guardada = resultado.valor.variantes.find((actual) => actual.id === variante.id) ?? variante;
+      edicion.confirmarGuardado(crearBorradorPreciosFijos(guardada));
       alCambiar(resultado.valor);
       setMostrarErrores(false);
       setGuardado(true);
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <div className="mt-4 rounded-xl border border-borde bg-fondo p-4">
+      <AvisoBorrador borrador={edicion} />
       <p className="mb-3 text-sm text-texto-suave">
         Dejá vacío para usar el porcentaje de la escala. Se calcula sobre el precio guardado (
         {formatearPrecio(variante.precio)}); si cambiaste el precio arriba, guardá la variante primero.
@@ -116,7 +133,7 @@ export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
           Guardar precios
         </button>
         {Object.values(borrador).some((texto) => texto !== '') && (
-          <button type="button" onClick={() => setBorrador({})} className={ESTILOS_ADMIN.botonPeligro}>
+          <button type="button" onClick={() => edicion.cambiar({})} className={ESTILOS_ADMIN.botonPeligro}>
             Quitar todos (usar solo %)
           </button>
         )}

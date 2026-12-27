@@ -17,10 +17,13 @@ import {
   type BorradorEscala,
 } from '@/lib/admin/escalas-admin';
 import { hayErrores, leerEntero, soloDigitos } from '@/lib/admin/formulario-producto';
+import { useBorrador } from '@/lib/admin/use-borrador';
+import { AvisoBorrador } from './aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from './comunes';
 import { Campo, ESTILO_TARJETA } from './producto/campo';
 
 const MAXIMO_ESCALAS = 10;
+const MODELO_ESCALA = { clave: '', nombre: '', cantidadMinima: '', porcentajeDescuento: '' };
 
 type PropsFormulario = {
   escalas: EscalaPrecio[];
@@ -63,7 +66,12 @@ function VistaPrevia({ escalas }: { escalas: EscalaPrecio[] }) {
 
 /** Formulario con la lista completa de escalas; se guarda todo junto. */
 function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsFormulario) {
-  const [borradores, setBorradores] = useState(() => crearBorradoresEscalas(escalas));
+  const borrador = useBorrador({
+    formulario: 'escalas',
+    original: crearBorradoresEscalas(escalas),
+    modelo: [MODELO_ESCALA],
+  });
+  const borradores = borrador.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const { ejecutar, enCurso, error } = useAccionAdmin();
 
@@ -75,7 +83,7 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
 
   /** Cambia la lista y avisa que hay cambios sin guardar. */
   function actualizar(nuevos: BorradorEscala[]) {
-    setBorradores(nuevos);
+    borrador.cambiar(nuevos);
     alEditar();
   }
 
@@ -92,11 +100,17 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
     const resultado = await ejecutar(() =>
       pedirAdmin<EscalaPrecio[]>('/admin/escalas', { metodo: 'PUT', cuerpo: { escalas: convertidas } }),
     );
-    if (resultado.ok) alGuardar(resultado.valor);
+    if (resultado.ok) {
+      borrador.confirmarGuardado(crearBorradoresEscalas(resultado.valor));
+      alGuardar(resultado.valor);
+    }
   }
+
+  if (borrador.hayPregunta) return <AvisoBorrador borrador={borrador} />;
 
   return (
     <div className="flex flex-col gap-6">
+      <AvisoBorrador borrador={borrador} />
       <ul className="flex flex-col gap-3">
         {borradores.map((borrador, indice) => {
           const visibles = mostrarErrores ? erroresPorFila[indice] : {};

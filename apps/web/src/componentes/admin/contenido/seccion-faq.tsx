@@ -6,18 +6,20 @@ import { moverElemento, validarPregunta } from '@/lib/admin/contenido-admin';
 import { useAccionAdmin } from '@/lib/admin/datos';
 import { useEdicion } from '@/lib/admin/edicion';
 import { hayErrores } from '@/lib/admin/formulario-producto';
+import { AvisoBorrador } from '../aviso-borrador';
 import { ESTILOS_ADMIN } from '../comunes';
 import { Campo } from '../producto/campo';
 import { PieSeccion } from './pie-seccion';
 
 const MAXIMO_PREGUNTAS = 50;
+const PREGUNTA_VACIA: PreguntaFrecuente = { pregunta: '', respuesta: '' };
 const ESTILO_FLECHA = 'rounded border border-borde px-2 py-0.5 text-sm hover:border-acento disabled:opacity-30';
 
 type Props = { preguntas: PreguntaFrecuente[]; alGuardar: (contenido: ContenidoSitio) => void };
 
 /** Lista de preguntas frecuentes: agregar, editar, reordenar y eliminar. */
 export function SeccionFaq({ preguntas, alGuardar }: Props) {
-  const edicion = useEdicion(preguntas);
+  const edicion = useEdicion(preguntas, { formulario: 'preguntas', modelo: [PREGUNTA_VACIA] });
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const lista = edicion.borrador;
   const errores = lista.map(validarPregunta);
@@ -43,8 +45,11 @@ export function SeccionFaq({ preguntas, alGuardar }: Props) {
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <>
+      <AvisoBorrador borrador={edicion} />
       {lista.length === 0 && <p className="text-sm text-texto-suave">Todavía no hay preguntas.</p>}
       <ol className="flex flex-col gap-4">
         {lista.map((item, indice) => {
@@ -109,7 +114,7 @@ export function SeccionFaq({ preguntas, alGuardar }: Props) {
       {lista.length < MAXIMO_PREGUNTAS && (
         <button
           type="button"
-          onClick={() => edicion.cambiar([...lista, { pregunta: '', respuesta: '' }])}
+          onClick={() => edicion.cambiar([...lista, PREGUNTA_VACIA])}
           className={`mt-4 ${ESTILOS_ADMIN.botonSecundario}`}
         >
           + Agregar pregunta

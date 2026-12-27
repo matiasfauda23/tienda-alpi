@@ -6,6 +6,7 @@ import type { Condiciones, ContenidoSitio } from '@/lib/api/tipos';
 import { pedirAdmin } from '@/lib/admin/cliente-admin';
 import { useAccionAdmin } from '@/lib/admin/datos';
 import { useEdicion } from '@/lib/admin/edicion';
+import { AvisoBorrador } from '../aviso-borrador';
 import { ESTILOS_ADMIN } from '../comunes';
 import { PieSeccion } from './pie-seccion';
 
@@ -15,7 +16,7 @@ type Props = { condiciones: Condiciones; alGuardar: (contenido: ContenidoSitio) 
 
 /** Condiciones de venta en Markdown, con vista previa igual a la de la tienda. */
 export function SeccionCondiciones({ condiciones, alGuardar }: Props) {
-  const edicion = useEdicion(condiciones);
+  const edicion = useEdicion(condiciones, { formulario: 'condiciones' });
   const [verVistaPrevia, setVerVistaPrevia] = useState(false);
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const { texto } = edicion.borrador;
@@ -31,8 +32,11 @@ export function SeccionCondiciones({ condiciones, alGuardar }: Props) {
     }
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <>
+      <AvisoBorrador borrador={edicion} />
       <p className="mb-3 text-xs text-texto-suave">
         Formato: <code>## Subtítulo</code> · <code>- elemento de lista</code> · <code>**negrita**</code> ·{' '}
         <code>[texto](https://link)</code>. Dejá una línea en blanco entre párrafos.

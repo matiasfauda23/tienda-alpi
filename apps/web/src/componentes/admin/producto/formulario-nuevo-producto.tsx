@@ -18,18 +18,22 @@ import {
   validarBorradorVariante,
   type BorradorVariante,
 } from '@/lib/admin/formulario-producto';
+import { useBorrador } from '@/lib/admin/use-borrador';
+import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposProducto } from './campos-producto';
 import { CamposVariante } from './campos-variante';
+
+const FORMULARIO_VACIO = { producto: crearBorradorProducto(), variantes: [crearBorradorVariante()] };
 
 /** Alta de un producto con una o más variantes; al crearlo, abre su página de edición. */
 export function FormularioNuevoProducto() {
   const router = useRouter();
   const { carga, recargar } = useDatosAdmin<Categoria[]>('/admin/categorias');
   const { ejecutar, enCurso, error } = useAccionAdmin();
-  const [producto, setProducto] = useState(() => crearBorradorProducto());
-  const [variantes, setVariantes] = useState<BorradorVariante[]>(() => [crearBorradorVariante()]);
+  const borrador = useBorrador({ formulario: 'producto-nuevo', original: FORMULARIO_VACIO });
+  const { producto, variantes } = borrador.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
 
   if (carga.estado === 'cargando') return <CargandoAdmin />;
@@ -52,9 +56,14 @@ export function FormularioNuevoProducto() {
   const erroresVariantes = variantes.map(validarBorradorVariante);
   const skuRepetido = encontrarSkuRepetido(variantes);
 
+  /** Cambia la lista de variantes manteniendo los datos del producto. */
+  function cambiarVariantes(nuevas: BorradorVariante[]) {
+    borrador.cambiar({ producto, variantes: nuevas });
+  }
+
   /** Cambia una variante del formulario por su posición. */
-  function cambiarVariante(indice: number, borrador: BorradorVariante) {
-    setVariantes(variantes.map((actual, i) => (i === indice ? borrador : actual)));
+  function cambiarVariante(indice: number, nueva: BorradorVariante) {
+    cambiarVariantes(variantes.map((actual, i) => (i === indice ? nueva : actual)));
   }
 
   /** Valida todo y crea el producto; si sale bien, abre la pantalla de edición. */
@@ -68,18 +77,22 @@ export function FormularioNuevoProducto() {
         cuerpo: { ...convertirBorradorProducto(producto), variantes: variantes.map(convertirBorradorVariante) },
       }),
     );
-    if (resultado.ok) router.replace(`/admin/productos/${resultado.valor.id}`);
+    if (!resultado.ok) return;
+    borrador.descartar();
+    setMostrarErrores(false);
+    router.replace(`/admin/productos/${resultado.valor.id}`);
   }
 
   return (
     <form onSubmit={crear} className="flex flex-col gap-6">
+      <AvisoBorrador borrador={borrador} />
       <section className={ESTILO_TARJETA}>
         <h2 className="mb-4 font-titulos text-xl text-texto">Datos del producto</h2>
         <CamposProducto
           borrador={producto}
           errores={mostrarErrores ? erroresProducto : {}}
           categorias={categorias}
-          alCambiar={setProducto}
+          alCambiar={(nuevo) => borrador.cambiar({ producto: nuevo, variantes })}
         />
       </section>
 
@@ -93,12 +106,12 @@ export function FormularioNuevoProducto() {
             <CamposVariante
               borrador={variante}
               errores={mostrarErrores ? erroresVariantes[indice] : {}}
-              alCambiar={(borrador) => cambiarVariante(indice, borrador)}
+              alCambiar={(nueva) => cambiarVariante(indice, nueva)}
             />
             {variantes.length > 1 && (
               <button
                 type="button"
-                onClick={() => setVariantes(variantes.filter((_, i) => i !== indice))}
+                onClick={() => cambiarVariantes(variantes.filter((_, i) => i !== indice))}
                 className={`mt-3 ${ESTILOS_ADMIN.botonPeligro}`}
               >
                 Quitar esta variante
@@ -109,7 +122,7 @@ export function FormularioNuevoProducto() {
         {variantes.length < 50 && (
           <button
             type="button"
-            onClick={() => setVariantes([...variantes, crearBorradorVariante(undefined, variantes.length)])}
+            onClick={() => cambiarVariantes([...variantes, crearBorradorVariante(undefined, variantes.length)])}
             className={`self-start ${ESTILOS_ADMIN.botonSecundario}`}
           >
             + Agregar otra variante

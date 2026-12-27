@@ -16,12 +16,11 @@ export type EscalaParaGuardar = {
   porcentajeDescuento: number;
 };
 
-let contadorNuevas = 0;
-
 /** Genera una clave única para una escala que todavía no tiene id (React la usa como key). */
-function crearClaveNueva(): string {
-  contadorNuevas += 1;
-  return `nueva-${contadorNuevas}`;
+function crearClaveNueva(existentes: readonly BorradorEscala[]): string {
+  // Se numera a partir de la lista: un borrador recuperado puede traer escalas nuevas con su clave
+  const numeros = existentes.map((escala) => Number(/^nueva-(\d+)$/.exec(escala.clave)?.[1] ?? 0));
+  return `nueva-${Math.max(0, ...numeros) + 1}`;
 }
 
 /** Arma los borradores editables a partir de las escalas guardadas, de menor a mayor cantidad. */
@@ -38,7 +37,7 @@ export function crearBorradoresEscalas(escalas: readonly EscalaPrecio[]): Borrad
 /** Crea una escala vacía, sugiriendo el doble de la cantidad más alta. */
 export function crearBorradorEscalaNueva(existentes: readonly BorradorEscala[]): BorradorEscala {
   const mayor = existentes.reduce((maximo, escala) => Math.max(maximo, leerEntero(escala.cantidadMinima) ?? 0), 0);
-  return { clave: crearClaveNueva(), nombre: '', cantidadMinima: String(mayor > 0 ? mayor * 2 : 1), porcentajeDescuento: '' };
+  return { clave: crearClaveNueva(existentes), nombre: '', cantidadMinima: String(mayor > 0 ? mayor * 2 : 1), porcentajeDescuento: '' };
 }
 
 /** Revisa una escala con las mismas reglas que la API. */

@@ -1,10 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { ADMIN_E2E, RUTA_SESION, URL_WEB } from '../../configuracion';
-
-/** Borra solo la cookie de acceso, como si hubieran pasado los 15 minutos: el panel tiene que renovar la sesión. */
-async function vencerAcceso(contexto: BrowserContext): Promise<void> {
-  await contexto.clearCookies({ name: 'alpi_acceso' });
-}
+import { expect, test, type Page } from '@playwright/test';
+import { ADMIN_E2E, URL_WEB } from '../../configuracion';
+import { guardarSesion, vencerAcceso } from '../../sesion';
 
 /** Abre el listado de productos y comprueba que la sesión sigue activa. */
 async function comprobarSesionActiva(pagina: Page): Promise<void> {
@@ -13,9 +9,7 @@ async function comprobarSesionActiva(pagina: Page): Promise<void> {
 }
 
 // Renovar cambia los tokens: se guardan los últimos para que los tests siguientes no usen unos ya reemplazados
-test.afterEach(async ({ context }) => {
-  await context.storageState({ path: RUTA_SESION });
-});
+test.afterEach(({ context }) => guardarSesion(context));
 
 test('la compu y el celular tienen sesiones independientes, y salir cierra solo la propia', async ({
   page: compu,

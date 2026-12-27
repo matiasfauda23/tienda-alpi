@@ -19,6 +19,11 @@ describe('borradores de escalas', () => {
     expect(crearBorradoresEscalas(ESCALAS).map((b) => b.nombre)).toEqual(['Minorista', 'Mayorista', 'Distribuidor']);
   });
 
+  it('una escala nueva no repite la clave de otra que vino en un borrador recuperado', () => {
+    const recuperada = { clave: 'nueva-3', nombre: '', cantidadMinima: '10', porcentajeDescuento: '' };
+    expect(crearBorradorEscalaNueva([recuperada]).clave).toBe('nueva-4');
+  });
+
   it('sugiere el doble de la cantidad más alta para una nueva', () => {
     expect(crearBorradorEscalaNueva(crearBorradoresEscalas(ESCALAS)).cantidadMinima).toBe('1000');
     expect(crearBorradorEscalaNueva([]).cantidadMinima).toBe('1');

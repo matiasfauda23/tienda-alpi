@@ -13,28 +13,34 @@ import {
   validarBorradorVariante,
   type BorradorVariante,
 } from '@/lib/admin/formulario-producto';
+import { leerBorrador, obtenerAlmacen } from '@/lib/admin/borradores';
+import { useBorrador, useClaveBorrador } from '@/lib/admin/use-borrador';
+import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposVariante } from './campos-variante';
-import { EditorPreciosFijos } from './editor-precios-fijos';
+import { EditorPreciosFijos, FORMULARIO_PRECIOS_FIJOS } from './editor-precios-fijos';
 
 type Props = { producto: Producto; alCambiar: (producto: Producto) => void };
 
 /** Una variante existente: se edita en el lugar y se guarda solo lo que cambió. */
 function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Variante }) {
-  const [borrador, setBorrador] = useState(() => crearBorradorVariante(variante));
+  const edicion = useBorrador({ formulario: 'variante', id: variante.id, original: crearBorradorVariante(variante) });
+  const borrador = edicion.valor;
+  const clavePrecios = useClaveBorrador(FORMULARIO_PRECIOS_FIJOS, variante.id);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);
-  const [verPrecios, setVerPrecios] = useState(false);
+  // Si quedaron precios por escala sin guardar, la tabla arranca abierta para que se vean
+  const [verPrecios, setVerPrecios] = useState(() => leerBorrador(obtenerAlmacen(), clavePrecios, {}) !== null);
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const errores = validarBorradorVariante(borrador);
-  const hayCambios = JSON.stringify(borrador) !== JSON.stringify(crearBorradorVariante(variante));
+  const { hayCambios } = edicion;
   const ruta = `/admin/productos/${producto.id}/variantes/${variante.id}`;
   const esUnica = producto.variantes.length === 1;
 
   /** Actualiza el borrador y borra el aviso de "guardado". */
   function cambiar(nuevo: BorradorVariante) {
-    setBorrador(nuevo);
+    edicion.cambiar(nuevo);
     setGuardado(false);
   }
 
@@ -45,6 +51,8 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
     const cambios = diferencias(datosDeVariante(variante), convertirBorradorVariante(borrador));
     const resultado = await ejecutar(() => pedirAdmin<Producto>(ruta, { metodo: 'PATCH', cuerpo: cambios }));
     if (resultado.ok) {
+      const guardada = resultado.valor.variantes.find((actual) => actual.id === variante.id) ?? variante;
+      edicion.confirmarGuardado(crearBorradorVariante(guardada));
       alCambiar(resultado.valor);
       setMostrarErrores(false);
       setGuardado(true);
@@ -58,11 +66,23 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
       await pedirAdmin<null>(ruta, { metodo: 'DELETE' });
       return pedirAdmin<Producto>(`/admin/productos/${producto.id}`);
     });
-    if (resultado.ok) alCambiar(resultado.valor);
+    if (!resultado.ok) return;
+    edicion.descartar();
+    alCambiar(resultado.valor);
+  }
+
+  if (edicion.hayPregunta) {
+    return (
+      <li className={ESTILO_TARJETA}>
+        <h3 className="mb-3 font-semibold text-texto">{variante.nombre}</h3>
+        <AvisoBorrador borrador={edicion} />
+      </li>
+    );
   }
 
   return (
     <li className={ESTILO_TARJETA}>
+      <AvisoBorrador borrador={edicion} />
       <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={cambiar} />
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <button
@@ -106,8 +126,13 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
 
 /** Formulario desplegable para agregar una variante al producto. */
 function NuevaVariante({ producto, alCambiar }: Props) {
-  const [abierta, setAbierta] = useState(false);
-  const [borrador, setBorrador] = useState(() => crearBorradorVariante(undefined, producto.variantes.length));
+  const edicion = useBorrador({
+    formulario: 'variante-nueva',
+    id: producto.id,
+    original: crearBorradorVariante(undefined, producto.variantes.length),
+  });
+  const borrador = edicion.valor;
+  const [abierta, setAbierta] = useState(edicion.recuperado || edicion.hayPregunta);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const errores = validarBorradorVariante(borrador);
@@ -124,10 +149,15 @@ function NuevaVariante({ producto, alCambiar }: Props) {
     );
     if (resultado.ok) {
       alCambiar(resultado.valor);
-      setAbierta(false);
-      setMostrarErrores(false);
-      setBorrador(crearBorradorVariante(undefined, resultado.valor.variantes.length));
+      cerrar();
     }
+  }
+
+  /** Cierra el formulario y descarta lo escrito. */
+  function cerrar() {
+    edicion.descartar();
+    setAbierta(false);
+    setMostrarErrores(false);
   }
 
   if (!abierta) {
@@ -138,15 +168,18 @@ function NuevaVariante({ producto, alCambiar }: Props) {
     );
   }
 
+  if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
+
   return (
     <div className={`${ESTILO_TARJETA} border-acento`}>
       <h3 className="mb-3 font-semibold text-texto">Nueva variante</h3>
-      <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={setBorrador} />
+      <AvisoBorrador borrador={edicion} />
+      <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={edicion.cambiar} />
       <div className="mt-4 flex gap-3">
         <button type="button" onClick={crear} disabled={enCurso} className={ESTILOS_ADMIN.botonPrimario}>
           Crear variante
         </button>
-        <button type="button" onClick={() => setAbierta(false)} className={ESTILOS_ADMIN.botonSecundario}>
+        <button type="button" onClick={cerrar} className={ESTILOS_ADMIN.botonSecundario}>
           Cancelar
         </button>
       </div>
