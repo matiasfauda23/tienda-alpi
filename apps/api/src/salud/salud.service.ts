@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../base-de-datos/prisma.service';
 
-/** Resultado del chequeo de salud de la API. */
+/** Resultado del chequeo liviano: si la API responde, está viva. */
+export interface EstadoApi {
+  estado: 'ok';
+}
+
+/** Resultado del chequeo de salud que incluye la base de datos. */
 export interface EstadoSalud {
   estado: 'ok' | 'error';
   baseDeDatos: 'ok' | 'error';
@@ -13,8 +18,13 @@ export interface EstadoSalud {
 export class SaludService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Informa que la API está viva, sin tocar la base ni ningún servicio externo. */
+  obtenerEstado(): EstadoApi {
+    return { estado: 'ok' };
+  }
+
   /** Arma el estado general de la API a partir del chequeo de la base. */
-  async obtenerEstado(): Promise<EstadoSalud> {
+  async obtenerEstadoDeLaBase(): Promise<EstadoSalud> {
     const baseDeDatos = await this.verificarBaseDeDatos();
     return { estado: baseDeDatos, baseDeDatos, fecha: new Date().toISOString() };
   }
