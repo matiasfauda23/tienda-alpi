@@ -30,3 +30,4 @@ Thumbs.db
 *.tsbuildinfo
 .next-e2e/
 playwright/.auth/
+.atl/
