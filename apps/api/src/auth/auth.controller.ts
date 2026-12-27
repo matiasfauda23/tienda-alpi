@@ -10,6 +10,11 @@ import { AdministradorActual } from './decoradores/administrador-actual.decorato
 import { Publico } from './decoradores/publico.decorator';
 import { LoginDto } from './dto/login.dto';
 
+/** Lee el refresh token de la cookie, si el navegador la mandó. */
+function leerCookieRefresh(peticion: Request): string | undefined {
+  return peticion.cookies?.[COOKIE_REFRESH] as string | undefined;
+}
+
 /** Endpoints para iniciar, renovar y cerrar la sesión del panel. */
 @Controller('auth')
 export class AuthController {
@@ -29,9 +34,14 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async iniciarSesion(
     @Body() dto: LoginDto,
+    @Req() peticion: Request,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<AdministradorAutenticado> {
-    const { administrador, tokens } = await this.authService.iniciarSesion(dto.email, dto.contrasena);
+    const { administrador, tokens } = await this.authService.iniciarSesion(
+      dto.email,
+      dto.contrasena,
+      leerCookieRefresh(peticion),
+    );
     guardarCookiesDeSesion(respuesta, tokens, this.esProduccion);
     return administrador;
   }
@@ -44,19 +54,17 @@ export class AuthController {
     @Req() peticion: Request,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<AdministradorAutenticado> {
-    const tokenRefresh = peticion.cookies?.[COOKIE_REFRESH] as string | undefined;
-    const { administrador, tokens } = await this.authService.refrescarSesion(tokenRefresh);
+    const { administrador, tokens } = await this.authService.refrescarSesion(leerCookieRefresh(peticion));
     guardarCookiesDeSesion(respuesta, tokens, this.esProduccion);
     return administrador;
   }
 
-  /** POST /api/auth/salir → cierra la sesión y borra las cookies. */
+  /** POST /api/auth/salir → cierra la sesión de este dispositivo y borra sus cookies. */
   @Publico()
   @Post('salir')
   @HttpCode(HttpStatus.NO_CONTENT)
   async salir(@Req() peticion: Request, @Res({ passthrough: true }) respuesta: Response): Promise<void> {
-    const tokenRefresh = peticion.cookies?.[COOKIE_REFRESH] as string | undefined;
-    await this.authService.cerrarSesion(tokenRefresh);
+    await this.authService.cerrarSesion(leerCookieRefresh(peticion));
     borrarCookiesDeSesion(respuesta, this.esProduccion);
   }
 

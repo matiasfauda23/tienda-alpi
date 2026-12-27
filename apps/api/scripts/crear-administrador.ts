@@ -7,7 +7,7 @@ const LARGO_MINIMO_CONTRASENA = 12;
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Crea el administrador del panel o, si ya existe, le cambia la contraseña y cierra sus sesiones.
+ * Crea el administrador del panel o, si ya existe, le cambia la contraseña y cierra todas sus sesiones.
  * Uso: ADMIN_CONTRASENA="..." pnpm admin:crear correo@ejemplo.com
  */
 async function crearAdministrador(): Promise<void> {
@@ -30,7 +30,7 @@ async function crearAdministrador(): Promise<void> {
     await prisma.administrador.upsert({
       where: { email },
       create: { email, hashContrasena },
-      update: { hashContrasena, hashRefreshToken: null },
+      update: { hashContrasena, sesiones: { deleteMany: {} } },
     });
     console.log(`Administrador ${email} listo.`);
   } finally {

@@ -9,3 +9,6 @@ export const DURACION_ACCESO_SEGUNDOS = 15 * 60;
 
 /** El token de refresh vence a los 7 días. */
 export const DURACION_REFRESH_SEGUNDOS = 7 * 24 * 60 * 60;
+
+/** Cuántos dispositivos puede tener conectados a la vez un administrador. */
+export const MAXIMO_SESIONES_ACTIVAS = 5;

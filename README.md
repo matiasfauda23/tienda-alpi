@@ -62,7 +62,8 @@ flowchart LR
 | Paquete `precios` separado | Una sola fuente de verdad para el cálculo, compartida por la API y la web, y testeable sin levantar nada. |
 | JWT en cookies `httpOnly` + CSRF | El token no queda expuesto a JavaScript del navegador; el CSRF cubre el riesgo que agregan las cookies. |
 | Argon2id para contraseñas | Es el algoritmo recomendado actualmente por OWASP para guardar contraseñas. |
-| Rotación del refresh token con detección de reutilización | Cada refresh token sirve una sola vez. Si alguien reutiliza uno viejo (posible robo), se cierra la sesión. |
+| Una sesión por dispositivo (hasta 5) | Se puede usar el panel en la computadora y en el celular a la vez. "Salir" cierra solo ese dispositivo; al superar el límite se cierra la sesión que lleva más tiempo sin uso. |
+| Rotación del refresh token con detección de reutilización | Cada renovación entrega un token nuevo. El anterior se acepta solo hasta que se usa el nuevo, por si la respuesta se perdió en un corte de red. Si aparece uno más viejo (posible robo), se cierra esa sesión. |
 | Auditoría con un interceptor | Cada cambio del panel queda registrado sin repetir código en cada endpoint. |
 | Pedidos por WhatsApp | Es el canal que ya usa el negocio; no hace falta una pasarela de pago. |
 | Datos de producción sin admins ni auditoría | Al copiar la base local a producción se excluyeron esas tablas y se creó un administrador propio, para no llevar credenciales de desarrollo a producción. |
@@ -119,3 +120,7 @@ GitHub Actions corre en cada push y pull request a `main`: primero la verificaci
 - **Web:** Netlify compila `apps/web` en cada push a `main`.
 - **API:** Render ejecuta `pnpm build:api` y `pnpm start:api` en cada push a `main`. `start:api` aplica las migraciones pendientes antes de arrancar.
 - **Base de datos:** Neon (PostgreSQL 17).
+
+## Pendientes
+
+- **Borrar la columna `hash_refresh_token` de `administradores`:** quedó sin uso desde que las sesiones viven en `sesiones_admin`. Se elimina en un deploy posterior, con su propia migración, para no romper la versión anterior de la API mientras Render hace el cambio.

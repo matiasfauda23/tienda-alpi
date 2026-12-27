@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { OrigenPermitidoGuard } from './guards/origen-permitido.guard';
+import { SesionesRepository } from './sesiones.repository';
 import { TokensService } from './tokens.service';
 
 /** Autenticación del panel. Registra los guards globales: origen permitido y sesión obligatoria. */
@@ -17,6 +18,7 @@ import { TokensService } from './tokens.service';
     AuthService,
     TokensService,
     AdministradoresRepository,
+    SesionesRepository,
     { provide: APP_GUARD, useClass: OrigenPermitidoGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
