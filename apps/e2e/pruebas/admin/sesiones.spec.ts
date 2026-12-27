@@ -30,9 +30,19 @@ test('la compu y el celular tienen sesiones independientes, y salir cierra solo 
   await vencerAcceso(contextoCelular);
   await comprobarSesionActiva(celular);
 
+  // Al salir con algo sin guardar pregunta, y si acepta no queda ningún borrador en ese dispositivo
+  await celular.goto(`${URL_WEB}/admin/productos/nuevo`);
+  await celular.getByLabel('Nombre', { exact: true }).fill('Borrador del celular');
+  const pregunta = celular.waitForEvent('dialog').then(async (dialogo) => {
+    await dialogo.accept();
+    return dialogo.message();
+  });
+
   const cookiesAntesDeSalir = await contextoCelular.cookies();
   await celular.getByRole('button', { name: 'Salir' }).click();
+  expect(await pregunta).toContain('se van a perder');
   await expect(celular).toHaveURL(/\/admin\/ingresar/);
+  expect(await celular.evaluate(() => Object.keys(localStorage).filter((clave) => clave.startsWith('alpi-borrador')))).toEqual([]);
 
   // El token del celular ya no sirve, ni siquiera si alguien se lo había copiado
   await contextoCelular.addCookies(cookiesAntesDeSalir.filter((cookie) => cookie.name === 'alpi_refresh'));

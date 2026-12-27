@@ -5,6 +5,7 @@ import type { ImagenProducto, Producto } from '@/lib/api/tipos';
 import { armarUrlImagen, obtenerImagenesEnOrden } from '@/lib/imagenes';
 import { pedirAdmin } from '@/lib/admin/cliente-admin';
 import { moverElemento } from '@/lib/admin/contenido-admin';
+import { useAvisoCambios } from '@/lib/admin/cambios-sin-guardar';
 import { useAccionAdmin } from '@/lib/admin/datos';
 import { calcularLugaresLibres, MAXIMO_FOTOS, validarFoto } from '@/lib/admin/fotos-admin';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
@@ -20,6 +21,8 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
   const [texto, setTexto] = useState(imagen.textoAlternativo);
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const ruta = `/admin/productos/${producto.id}/imagenes`;
+  const cambioElTexto = texto.trim() !== imagen.textoAlternativo;
+  useAvisoCambios(cambioElTexto, { tieneBorrador: false });
 
   /** Ejecuta un cambio y actualiza el producto con la respuesta de la API. */
   async function aplicar(accion: () => Promise<Producto>) {
@@ -67,7 +70,7 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
           className={ESTILOS_ADMIN.campo}
         />
       </label>
-      {texto.trim() !== imagen.textoAlternativo && (
+      {cambioElTexto && (
         <button
           type="button"
           disabled={enCurso}

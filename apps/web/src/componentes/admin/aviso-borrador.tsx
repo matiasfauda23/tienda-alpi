@@ -1,5 +1,8 @@
 import { ESTILOS_ADMIN } from './comunes';
 
+/** Pregunta antes de descartar algo escrito y sin guardar. */
+export const MENSAJE_DESCARTAR = '¿Descartar lo que habías escrito? No se puede deshacer.';
+
 const ESTILO_AVISO = 'flex flex-wrap items-center gap-3 rounded-xl bg-acento-suave px-4 py-3 text-sm text-acento-tinta';
 
 type EstadoBorrador = {
@@ -13,7 +16,7 @@ type EstadoBorrador = {
 export function AvisoBorrador({ borrador }: { borrador: EstadoBorrador }) {
   /** Pide confirmación y descarta lo que se había recuperado. */
   function descartarRecuperado() {
-    if (window.confirm('¿Descartar lo que habías escrito? No se puede deshacer.')) borrador.descartar();
+    if (window.confirm(MENSAJE_DESCARTAR)) borrador.descartar();
   }
 
   if (borrador.hayPregunta) {

@@ -15,7 +15,7 @@ import {
 } from '@/lib/admin/formulario-producto';
 import { leerBorrador, obtenerAlmacen } from '@/lib/admin/borradores';
 import { useBorrador, useClaveBorrador } from '@/lib/admin/use-borrador';
-import { AvisoBorrador } from '../aviso-borrador';
+import { AvisoBorrador, MENSAJE_DESCARTAR } from '../aviso-borrador';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposVariante } from './campos-variante';
@@ -153,6 +153,11 @@ function NuevaVariante({ producto, alCambiar }: Props) {
     }
   }
 
+  /** Si hay algo escrito, pregunta antes de cerrar. */
+  function cancelar() {
+    if (!edicion.hayCambios || window.confirm(MENSAJE_DESCARTAR)) cerrar();
+  }
+
   /** Cierra el formulario y descarta lo escrito. */
   function cerrar() {
     edicion.descartar();
@@ -179,7 +184,7 @@ function NuevaVariante({ producto, alCambiar }: Props) {
         <button type="button" onClick={crear} disabled={enCurso} className={ESTILOS_ADMIN.botonPrimario}>
           Crear variante
         </button>
-        <button type="button" onClick={cerrar} className={ESTILOS_ADMIN.botonSecundario}>
+        <button type="button" onClick={cancelar} className={ESTILOS_ADMIN.botonSecundario}>
           Cancelar
         </button>
       </div>

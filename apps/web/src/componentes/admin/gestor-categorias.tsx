@@ -10,6 +10,7 @@ import {
   ordenarCategorias,
   validarBorradorCategoria,
 } from '@/lib/admin/categorias-admin';
+import { useAvisoCambios } from '@/lib/admin/cambios-sin-guardar';
 import { useAccionAdmin, useDatosAdmin } from '@/lib/admin/datos';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from './comunes';
 
@@ -26,6 +27,7 @@ function FilaCategoria({ categoria, alGuardar, alEliminar }: PropsFila) {
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const cambios = armarCambiosCategoria(categoria, borrador);
   const hayCambios = Object.keys(cambios).length > 0;
+  useAvisoCambios(hayCambios, { tieneBorrador: false });
 
   /** Valida y guarda solo los campos que cambiaron. */
   async function guardar() {
@@ -101,6 +103,7 @@ export function GestorCategorias() {
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const [nombreNueva, setNombreNueva] = useState('');
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  useAvisoCambios(nombreNueva.trim() !== '', { tieneBorrador: false });
 
   if (carga.estado === 'cargando') return <CargandoAdmin />;
   if (carga.estado === 'error') return <ErrorDeCarga mensaje={carga.mensaje} alReintentar={recargar} />;

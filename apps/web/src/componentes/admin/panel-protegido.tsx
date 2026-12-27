@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
+import { ProveedorCambios } from '@/lib/admin/cambios-sin-guardar';
 import { useSesion } from '@/lib/admin/sesion';
 import { RUTA_INGRESO } from '@/lib/admin/utilidades';
 import { EncabezadoAdmin } from './encabezado-admin';
@@ -20,10 +21,10 @@ export function PanelProtegido({ children }: { children: ReactNode }) {
 
   if (sesion.estado === 'activa') {
     return (
-      <>
+      <ProveedorCambios>
         <EncabezadoAdmin email={sesion.administrador.email} />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
-      </>
+      </ProveedorCambios>
     );
   }
 

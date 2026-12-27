@@ -19,7 +19,7 @@ import {
   type BorradorVariante,
 } from '@/lib/admin/formulario-producto';
 import { useBorrador } from '@/lib/admin/use-borrador';
-import { AvisoBorrador } from '../aviso-borrador';
+import { AvisoBorrador, MENSAJE_DESCARTAR } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposProducto } from './campos-producto';
@@ -64,6 +64,12 @@ export function FormularioNuevoProducto() {
   /** Cambia una variante del formulario por su posición. */
   function cambiarVariante(indice: number, nueva: BorradorVariante) {
     cambiarVariantes(variantes.map((actual, i) => (i === indice ? nueva : actual)));
+  }
+
+  /** Al cancelar, pregunta si hay algo escrito y descarta el borrador. */
+  function cancelar(evento: { preventDefault: () => void }) {
+    if (borrador.hayCambios && !window.confirm(MENSAJE_DESCARTAR)) evento.preventDefault();
+    else borrador.descartar();
   }
 
   /** Valida todo y crea el producto; si sale bien, abre la pantalla de edición. */
@@ -140,7 +146,7 @@ export function FormularioNuevoProducto() {
         <button type="submit" disabled={enCurso} className={ESTILOS_ADMIN.botonPrimario}>
           {enCurso ? 'Creando…' : 'Crear producto'}
         </button>
-        <Link href="/admin/productos" className={ESTILOS_ADMIN.botonSecundario}>
+        <Link href="/admin/productos" onNavigate={cancelar} className={ESTILOS_ADMIN.botonSecundario}>
           Cancelar
         </Link>
       </div>

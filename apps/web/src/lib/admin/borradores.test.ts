@@ -7,6 +7,7 @@ import {
   decidirRecuperacion,
   DURACION_BORRADOR_MS,
   guardarBorrador,
+  hayBorradoresDe,
   leerBorrador,
   serializar,
   type Almacen,
@@ -87,10 +88,17 @@ describe('guardar y leer', () => {
     borrarBorradoresDe(sinAlmacen, 'admin-1');
     borrarBorradoresVencidos(sinAlmacen);
     expect(leerBorrador(sinAlmacen, CLAVE, ORIGINAL)).toBeNull();
+    expect(hayBorradoresDe(sinAlmacen, 'admin-1')).toBe(false);
   });
 });
 
 describe('limpieza', () => {
+  it('sabe si un administrador tiene borradores, sin mezclar los de otro', () => {
+    guardarBorrador(almacen, CLAVE, '', ESCRITO, AHORA);
+    expect(hayBorradoresDe(almacen, 'admin-1')).toBe(true);
+    expect(hayBorradoresDe(almacen, 'admin-2')).toBe(false);
+  });
+
   it('al salir borra solo los borradores de ese administrador', () => {
     const deOtro = armarClaveBorrador('admin-2', 'producto', 'p1');
     guardarBorrador(almacen, CLAVE, '', ESCRITO, AHORA);

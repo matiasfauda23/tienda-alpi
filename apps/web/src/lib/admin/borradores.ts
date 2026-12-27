@@ -97,6 +97,15 @@ function listarClaves(almacen: Almacen, prefijo: string): string[] {
   );
 }
 
+/** Indica si un administrador tiene algún borrador guardado, aunque su formulario no esté a la vista. */
+export function hayBorradoresDe(almacen: Almacen | null, administradorId: string): boolean {
+  try {
+    return almacen !== null && listarClaves(almacen, `${PREFIJO}${administradorId}:`).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Borra todos los borradores de un administrador (al salir del panel). */
 export function borrarBorradoresDe(almacen: Almacen | null, administradorId: string): void {
   try {

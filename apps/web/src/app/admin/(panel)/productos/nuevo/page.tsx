@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { EnlacePanel } from '@/componentes/admin/enlace-panel';
 import { FormularioNuevoProducto } from '@/componentes/admin/producto/formulario-nuevo-producto';
 
 export const metadata: Metadata = { title: 'Nuevo producto' };
@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: 'Nuevo producto' };
 export default function PaginaNuevoProducto() {
   return (
     <>
-      <Link href="/admin/productos" className="text-sm text-texto-suave hover:text-texto">
+      <EnlacePanel href="/admin/productos" className="text-sm text-texto-suave hover:text-texto">
         ← Productos
-      </Link>
+      </EnlacePanel>
       <h1 className="mb-6 mt-2 font-titulos text-3xl text-texto">Nuevo producto</h1>
       <FormularioNuevoProducto />
     </>

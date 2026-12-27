@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { useCambiosSinGuardar } from '@/lib/admin/cambios-sin-guardar';
 import { useSesion } from '@/lib/admin/sesion';
 import { esEnlaceActivo } from '@/lib/admin/utilidades';
 import { AvisoError } from './comunes';
+import { EnlacePanel } from './enlace-panel';
 
 const ENLACES_ADMIN = [
   { href: '/admin', texto: 'Inicio' },
@@ -19,11 +20,13 @@ const ENLACES_ADMIN = [
 export function EncabezadoAdmin({ email }: { email: string }) {
   const rutaActual = usePathname();
   const { salir } = useSesion();
+  const { confirmarCierreDeSesion } = useCambiosSinGuardar();
   const [saliendo, setSaliendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /** Cierra la sesión de este dispositivo; si no hay conexión, avisa que sigue abierta. */
   async function cerrarSesion() {
+    if (!confirmarCierreDeSesion()) return;
     setSaliendo(true);
     setError(null);
     try {
@@ -38,14 +41,14 @@ export function EncabezadoAdmin({ email }: { email: string }) {
   return (
     <header className="border-b border-borde bg-superficie">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-        <Link href="/admin" className="font-titulos text-lg text-texto">
+        <EnlacePanel href="/admin" className="font-titulos text-lg text-texto">
           Panel Alpi
-        </Link>
+        </EnlacePanel>
         <nav aria-label="Panel" className="flex min-w-0 flex-1 gap-1 overflow-x-auto text-sm">
           {ENLACES_ADMIN.map((enlace) => {
             const activo = esEnlaceActivo(enlace.href, rutaActual);
             return (
-              <Link
+              <EnlacePanel
                 key={enlace.href}
                 href={enlace.href}
                 aria-current={activo ? 'page' : undefined}
@@ -54,7 +57,7 @@ export function EncabezadoAdmin({ email }: { email: string }) {
                 }`}
               >
                 {enlace.texto}
-              </Link>
+              </EnlacePanel>
             );
           })}
         </nav>

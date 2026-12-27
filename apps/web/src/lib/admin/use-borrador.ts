@@ -11,6 +11,7 @@ import {
   serializar,
   type Recuperacion,
 } from './borradores';
+import { useAvisoCambios } from './cambios-sin-guardar';
 import { useSesion } from './sesion';
 
 type Opciones<T> = {
@@ -41,6 +42,8 @@ export function useBorrador<T>({ formulario, id, original, modelo = original }: 
   );
   const ultimoEditado = useRef(editado);
   const valor = editado ?? original;
+  const hayCambios = editado !== null && serializar(editado) !== serializar(original);
+  useAvisoCambios(hayCambios, { tieneBorrador: true });
 
   /** Muestra un valor y actualiza el borrador: lo guarda si difiere de la base o lo borra si es igual. */
   function aplicar(nuevo: T | null, base: string) {
@@ -55,7 +58,7 @@ export function useBorrador<T>({ formulario, id, original, modelo = original }: 
     valor,
     recuperado: recuperacion.tipo === 'recuperar',
     hayPregunta: recuperacion.tipo === 'preguntar',
-    hayCambios: editado !== null && serializar(editado) !== serializar(original),
+    hayCambios,
     cambiar: (nuevo: T) => aplicar(nuevo, serializar(original)),
     /** Recupera entero el borrador por el que se preguntó. */
     recuperar: () => {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { CargandoAdmin } from '@/componentes/admin/comunes';
+import { EnlacePanel } from '@/componentes/admin/enlace-panel';
 import { EditorProducto } from '@/componentes/admin/producto/editor-producto';
 
 export const metadata: Metadata = { title: 'Editar producto' };
@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: 'Editar producto' };
 export default function PaginaEditarProducto({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <Link href="/admin/productos" className="mb-2 inline-block text-sm text-texto-suave hover:text-texto">
+      <EnlacePanel href="/admin/productos" className="mb-2 inline-block text-sm text-texto-suave hover:text-texto">
         ← Productos
-      </Link>
+      </EnlacePanel>
       <Suspense fallback={<CargandoAdmin />}>
         <EditorProducto params={params} />
       </Suspense>

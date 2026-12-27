@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { EnlacePanel } from '@/componentes/admin/enlace-panel';
 import { GestorCategorias } from '@/componentes/admin/gestor-categorias';
 
 export const metadata: Metadata = { title: 'Categorías' };
@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: 'Categorías' };
 export default function PaginaCategoriasAdmin() {
   return (
     <>
-      <Link href="/admin/productos" className="text-sm text-texto-suave hover:text-texto">
+      <EnlacePanel href="/admin/productos" className="text-sm text-texto-suave hover:text-texto">
         ← Productos
-      </Link>
+      </EnlacePanel>
       <h1 className="mb-2 mt-2 font-titulos text-3xl text-texto">Categorías</h1>
       <p className="mb-6 text-sm text-texto-suave">
         El orden define cómo aparecen en la tienda. Una categoría oculta no se muestra en los filtros.
