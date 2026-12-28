@@ -176,20 +176,21 @@ function NuevaVariante({ producto, alCambiar }: Props) {
   if (edicion.hayPregunta) return <AvisoBorrador borrador={edicion} />;
 
   return (
-    <div className={`${ESTILO_TARJETA} border-acento`}>
+    // Bloqueado mientras se crea: al terminar se cierra, y lo que se escribiera en ese momento se perdería
+    <fieldset disabled={enCurso} className={`min-w-0 ${ESTILO_TARJETA} border-acento`}>
       <h3 className="mb-3 font-semibold text-texto">Nueva variante</h3>
       <AvisoBorrador borrador={edicion} />
       <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={edicion.cambiar} />
       <div className="mt-4 flex gap-3">
-        <button type="button" onClick={crear} disabled={enCurso} className={ESTILOS_ADMIN.botonPrimario}>
-          Crear variante
+        <button type="button" onClick={crear} className={ESTILOS_ADMIN.botonPrimario}>
+          {enCurso ? 'Creando…' : 'Crear variante'}
         </button>
         <button type="button" onClick={cancelar} className={ESTILOS_ADMIN.botonSecundario}>
           Cancelar
         </button>
       </div>
       <AvisoError mensaje={error} />
-    </div>
+    </fieldset>
   );
 }
 

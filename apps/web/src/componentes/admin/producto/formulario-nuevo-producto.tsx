@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useState, useTransition, type FormEvent } from 'react';
 import type { Categoria, Producto } from '@/lib/api/tipos';
 import { pedirAdmin } from '@/lib/admin/cliente-admin';
 import { ordenarCategorias } from '@/lib/admin/categorias-admin';
@@ -35,6 +35,9 @@ export function FormularioNuevoProducto() {
   const borrador = useBorrador({ formulario: 'producto-nuevo', original: FORMULARIO_VACIO });
   const { producto, variantes } = borrador.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
+  const [abriendo, iniciarApertura] = useTransition();
+  // Bloqueado desde que se manda hasta que abre el producto: lo que se escribiera en ese momento se perdería
+  const bloqueado = enCurso || abriendo;
 
   if (carga.estado === 'cargando') return <CargandoAdmin />;
   if (carga.estado === 'error') return <ErrorDeCarga mensaje={carga.mensaje} alReintentar={recargar} />;
@@ -66,9 +69,10 @@ export function FormularioNuevoProducto() {
     cambiarVariantes(variantes.map((actual, i) => (i === indice ? nueva : actual)));
   }
 
-  /** Al cancelar, pregunta si hay algo escrito y descarta el borrador. */
+  /** Al cancelar, pregunta si hay algo escrito y descarta el borrador; con el alta en marcha no hace nada. */
   function cancelar(evento: { preventDefault: () => void }) {
-    if (borrador.hayCambios && !window.confirm(MENSAJE_DESCARTAR)) evento.preventDefault();
+    const seQueda = bloqueado || (borrador.hayCambios && !window.confirm(MENSAJE_DESCARTAR));
+    if (seQueda) evento.preventDefault();
     else borrador.descartar();
   }
 
@@ -86,70 +90,77 @@ export function FormularioNuevoProducto() {
     if (!resultado.ok) return;
     borrador.descartar();
     setMostrarErrores(false);
-    router.replace(`/admin/productos/${resultado.valor.id}`);
+    iniciarApertura(() => router.replace(`/admin/productos/${resultado.valor.id}`));
   }
 
   return (
-    <form onSubmit={crear} className="flex flex-col gap-6">
-      <AvisoBorrador borrador={borrador} />
-      <section className={ESTILO_TARJETA}>
-        <h2 className="mb-4 font-titulos text-xl text-texto">Datos del producto</h2>
-        <CamposProducto
-          borrador={producto}
-          errores={mostrarErrores ? erroresProducto : {}}
-          categorias={categorias}
-          alCambiar={(nuevo) => borrador.cambiar({ producto: nuevo, variantes })}
-        />
-      </section>
+    <form onSubmit={crear}>
+      <fieldset disabled={bloqueado} className="flex min-w-0 flex-col gap-6">
+        <AvisoBorrador borrador={borrador} />
+        <section className={ESTILO_TARJETA}>
+          <h2 className="mb-4 font-titulos text-xl text-texto">Datos del producto</h2>
+          <CamposProducto
+            borrador={producto}
+            errores={mostrarErrores ? erroresProducto : {}}
+            categorias={categorias}
+            alCambiar={(nuevo) => borrador.cambiar({ producto: nuevo, variantes })}
+          />
+        </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="font-titulos text-xl text-texto">Variantes</h2>
-        <p className="-mt-2 text-sm text-texto-suave">
-          Cada color o modelo es una variante, con su propio precio y stock. Si hay uno solo, llamalo "Único".
-        </p>
-        {variantes.map((variante, indice) => (
-          <div key={indice} className={ESTILO_TARJETA}>
-            <CamposVariante
-              borrador={variante}
-              errores={mostrarErrores ? erroresVariantes[indice] : {}}
-              alCambiar={(nueva) => cambiarVariante(indice, nueva)}
-            />
-            {variantes.length > 1 && (
-              <button
-                type="button"
-                onClick={() => cambiarVariantes(variantes.filter((_, i) => i !== indice))}
-                className={`mt-3 ${ESTILOS_ADMIN.botonPeligro}`}
-              >
-                Quitar esta variante
-              </button>
-            )}
-          </div>
-        ))}
-        {variantes.length < 50 && (
-          <button
-            type="button"
-            onClick={() => cambiarVariantes([...variantes, crearBorradorVariante(undefined, variantes.length)])}
-            className={`self-start ${ESTILOS_ADMIN.botonSecundario}`}
-          >
-            + Agregar otra variante
-          </button>
+        <section className="flex flex-col gap-4">
+          <h2 className="font-titulos text-xl text-texto">Variantes</h2>
+          <p className="-mt-2 text-sm text-texto-suave">
+            Cada color o modelo es una variante, con su propio precio y stock. Si hay uno solo, llamalo "Único".
+          </p>
+          {variantes.map((variante, indice) => (
+            <div key={indice} className={ESTILO_TARJETA}>
+              <CamposVariante
+                borrador={variante}
+                errores={mostrarErrores ? erroresVariantes[indice] : {}}
+                alCambiar={(nueva) => cambiarVariante(indice, nueva)}
+              />
+              {variantes.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => cambiarVariantes(variantes.filter((_, i) => i !== indice))}
+                  className={`mt-3 ${ESTILOS_ADMIN.botonPeligro}`}
+                >
+                  Quitar esta variante
+                </button>
+              )}
+            </div>
+          ))}
+          {variantes.length < 50 && (
+            <button
+              type="button"
+              onClick={() => cambiarVariantes([...variantes, crearBorradorVariante(undefined, variantes.length)])}
+              className={`self-start ${ESTILOS_ADMIN.botonSecundario}`}
+            >
+              + Agregar otra variante
+            </button>
+          )}
+        </section>
+
+        {mostrarErrores && skuRepetido && <AvisoError mensaje={`El SKU ${skuRepetido} está repetido.`} />}
+        {mostrarErrores && (hayErrores(erroresProducto) || erroresVariantes.some(hayErrores)) && (
+          <AvisoError mensaje="Revisá los campos marcados en rojo." />
         )}
-      </section>
+        <AvisoError mensaje={error} />
 
-      {mostrarErrores && skuRepetido && <AvisoError mensaje={`El SKU ${skuRepetido} está repetido.`} />}
-      {mostrarErrores && (hayErrores(erroresProducto) || erroresVariantes.some(hayErrores)) && (
-        <AvisoError mensaje="Revisá los campos marcados en rojo." />
-      )}
-      <AvisoError mensaje={error} />
-
-      <div className="flex gap-3">
-        <button type="submit" disabled={enCurso} className={ESTILOS_ADMIN.botonPrimario}>
-          {enCurso ? 'Creando…' : 'Crear producto'}
-        </button>
-        <Link href="/admin/productos" onNavigate={cancelar} className={ESTILOS_ADMIN.botonSecundario}>
-          Cancelar
-        </Link>
-      </div>
+        <div className="flex gap-3">
+          <button type="submit" className={ESTILOS_ADMIN.botonPrimario}>
+            {bloqueado ? 'Creando…' : 'Crear producto'}
+          </button>
+          <Link
+            href="/admin/productos"
+            onNavigate={cancelar}
+            aria-disabled={bloqueado}
+            className={`${ESTILOS_ADMIN.botonSecundario} aria-disabled:opacity-50`}
+          >
+            Cancelar
+          </Link>
+        </div>
+      </fieldset>
     </form>
   );
 }
