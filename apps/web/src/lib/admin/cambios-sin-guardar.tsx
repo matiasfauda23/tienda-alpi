@@ -52,11 +52,6 @@ export function useCambiosSinGuardar(): ValorCambios {
   return valor;
 }
 
-/** Pide al navegador que avise antes de recargar o cerrar (el texto lo pone el navegador). */
-function avisarAntesDeSalir(evento: BeforeUnloadEvent): void {
-  evento.preventDefault();
-}
-
 /** Mientras el formulario tenga cambios sin guardar, avisa antes de salir, recargar o cerrar la pestaña. */
 export function useAvisoCambios(hayCambios: boolean, { tieneBorrador }: { tieneBorrador: boolean }): void {
   const { registrar } = useCambiosSinGuardar();
@@ -65,6 +60,12 @@ export function useAvisoCambios(hayCambios: boolean, { tieneBorrador }: { tieneB
   useEffect(() => {
     if (!hayCambios) return;
     const quitar = registrar(id, tieneBorrador);
+
+    /**
+     * Pide al navegador que avise antes de recargar o cerrar (el texto lo pone el navegador).
+     * Se crea una por formulario: si la compartieran, al quitarla uno se apagaría el aviso de todos.
+     */
+    const avisarAntesDeSalir = (evento: BeforeUnloadEvent) => evento.preventDefault();
     window.addEventListener('beforeunload', avisarAntesDeSalir);
     return () => {
       quitar();

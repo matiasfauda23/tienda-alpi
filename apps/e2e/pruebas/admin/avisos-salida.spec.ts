@@ -99,3 +99,15 @@ test('Salir desde otra sección avisa que se borran los borradores', async ({ pa
   expect(mensaje).toContain('se van a perder');
   await expect(page).toHaveURL(/\/admin$/);
 });
+
+test('si un formulario queda sin cambios, el navegador sigue avisando por los demás', async ({ page }) => {
+  await page.goto('/admin/productos/categorias');
+  await page.getByLabel('Nueva categoría').fill('Yerberas');
+  const orden = page.getByLabel(/^Orden/).first();
+  const original = await orden.inputValue();
+  await orden.fill('9');
+  await orden.fill(original);
+
+  const { tipo } = await responder(page, () => page.reload(), true);
+  expect(tipo).toBe('beforeunload');
+});
