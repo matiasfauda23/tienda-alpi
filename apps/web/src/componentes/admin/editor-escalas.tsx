@@ -9,6 +9,7 @@ import { useAccionAdmin, useDatosAdmin } from '@/lib/admin/datos';
 import {
   buscarErrorEnConjunto,
   conIdsProvisorios,
+  conservarIds,
   convertirBorradoresEscalas,
   crearBorradoresEscalas,
   crearBorradorEscalaNueva,
@@ -98,7 +99,10 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
     if (!filasValidas || errorConjunto) return;
     if (!window.confirm('Esto cambia los precios por cantidad de toda la tienda. ¿Guardar las escalas?')) return;
     const resultado = await ejecutar(() =>
-      pedirAdmin<EscalaPrecio[]>('/admin/escalas', { metodo: 'PUT', cuerpo: { escalas: convertidas } }),
+      pedirAdmin<EscalaPrecio[]>('/admin/escalas', {
+        metodo: 'PUT',
+        cuerpo: { escalas: conservarIds(convertidas, escalas) },
+      }),
     );
     if (resultado.ok) {
       borrador.confirmarGuardado(crearBorradoresEscalas(resultado.valor));
@@ -109,7 +113,8 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
   if (borrador.hayPregunta) return <AvisoBorrador borrador={borrador} />;
 
   return (
-    <div className="flex flex-col gap-6">
+    // Bloqueado mientras se guarda: lo que se escribiera en ese momento quedaría sin el id que asigna la API
+    <fieldset disabled={enCurso} className="flex min-w-0 flex-col gap-6">
       <AvisoBorrador borrador={borrador} />
       <ul className="flex flex-col gap-3">
         {borradores.map((borrador, indice) => {
@@ -174,7 +179,7 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
       <AvisoError mensaje={error} />
 
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" onClick={guardar} disabled={!hayCambios || enCurso} className={ESTILOS_ADMIN.botonPrimario}>
+        <button type="button" onClick={guardar} disabled={!hayCambios} className={ESTILOS_ADMIN.botonPrimario}>
           {enCurso ? 'Guardando…' : 'Guardar escalas'}
         </button>
         {guardado && !hayCambios && (
@@ -183,7 +188,7 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
           </p>
         )}
       </div>
-    </div>
+    </fieldset>
   );
 }
 

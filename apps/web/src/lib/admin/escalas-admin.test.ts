@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buscarErrorEnConjunto,
+  conservarIds,
   convertirBorradoresEscalas,
   crearBorradoresEscalas,
   crearBorradorEscalaNueva,
@@ -41,6 +42,19 @@ describe('conversión y validación del conjunto', () => {
     const convertidas = convertirBorradoresEscalas([...crearBorradoresEscalas(ESCALAS), nueva]);
     expect(convertidas.at(-1)).toEqual({ nombre: 'Mega', cantidadMinima: 1000, porcentajeDescuento: 25 });
     expect(convertidas[0]).toHaveProperty('id', 'e1');
+  });
+
+  it('le devuelve el id a una escala que ya estaba guardada, aunque haya cambiado el descuento', () => {
+    const sinId = { nombre: 'Mayorista', cantidadMinima: 100, porcentajeDescuento: 18 };
+    expect(conservarIds([ESCALAS[1], sinId], ESCALAS)).toEqual([ESCALAS[1], { ...sinId, id: 'e2' }]);
+  });
+
+  it('no le da un id a una escala distinta ni repite uno que ya está en uso', () => {
+    const otroNombre = { nombre: 'Revendedor', cantidadMinima: 100, porcentajeDescuento: 15 };
+    const otraCantidad = { nombre: 'Mayorista', cantidadMinima: 200, porcentajeDescuento: 15 };
+    const repetida = { nombre: 'Minorista', cantidadMinima: 1, porcentajeDescuento: 0 };
+    const enviadas = [ESCALAS[1], otroNombre, otraCantidad, repetida];
+    expect(conservarIds(enviadas, ESCALAS)).toEqual(enviadas);
   });
 
   it('usa la validación del paquete de precios', () => {

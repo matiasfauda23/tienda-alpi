@@ -62,6 +62,27 @@ export function convertirBorradoresEscalas(borradores: readonly BorradorEscala[]
   }));
 }
 
+/**
+ * Devuelve su id a las escalas que figuran como nuevas pero ya están guardadas con el mismo nombre y cantidad.
+ * Pasa si se guardó y la respuesta se perdió: sin el id, la API la borraría con sus precios fijos y crearía otra.
+ */
+export function conservarIds(
+  escalas: readonly EscalaParaGuardar[],
+  guardadas: readonly EscalaPrecio[],
+): EscalaParaGuardar[] {
+  const usados = new Set(escalas.map((escala) => escala.id));
+  return escalas.map((escala) => {
+    if (escala.id) return escala;
+    const igual = guardadas.find(
+      (guardada) =>
+        !usados.has(guardada.id) &&
+        guardada.nombre === escala.nombre &&
+        guardada.cantidadMinima === escala.cantidadMinima,
+    );
+    return igual ? { ...escala, id: igual.id } : escala;
+  });
+}
+
 /** Completa ids provisorios para poder usar las funciones del paquete de precios. */
 export function conIdsProvisorios(escalas: readonly EscalaParaGuardar[]): EscalaPrecio[] {
   return escalas.map((escala, indice) => ({ ...escala, id: escala.id ?? `provisoria-${indice}` }));
