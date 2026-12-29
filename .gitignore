@@ -29,6 +29,6 @@ Thumbs.db
 .turbo/
 *.tsbuildinfo
 .next-e2e/
-playwright/.auth/
+**/playwright/.auth/
 .atl/
 odd/
