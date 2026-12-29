@@ -42,6 +42,13 @@ export default defineConfig({
       dependencies: ['preparar', 'publico'],
       use: { ...devices['Desktop Chrome'], storageState: RUTA_SESION },
     },
+    {
+      // El panel en un celular angosto, que es donde menos lugar hay
+      name: 'celular',
+      testMatch: /celular\/.*\.spec\.ts/,
+      dependencies: ['preparar', 'publico', 'admin'],
+      use: { ...devices['Pixel 7'], viewport: { width: 360, height: 760 }, storageState: RUTA_SESION },
+    },
   ],
   webServer: [
     {
