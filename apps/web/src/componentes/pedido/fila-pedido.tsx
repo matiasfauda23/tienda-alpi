@@ -34,17 +34,17 @@ export function FilaPedido({ linea, alCambiarCantidad, alQuitar }: Props) {
           </p>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap sm:justify-end">
         <ControlCantidad
           cantidad={linea.cantidad}
           etiqueta={`Cantidad de ${producto.nombre} ${variante.nombre}`}
           alCambiar={alCambiarCantidad}
         />
-        <p className="w-28 text-right font-semibold text-texto">{formatearPrecio(linea.subtotal)}</p>
+        <p className="text-right sm:w-28 font-semibold text-texto">{formatearPrecio(linea.subtotal)}</p>
         <button
           type="button"
           onClick={alQuitar}
-          className="text-sm text-texto-suave underline hover:text-oferta"
+          className="ml-auto text-sm text-texto-suave underline hover:text-oferta sm:ml-0"
         >
           Quitar
         </button>
