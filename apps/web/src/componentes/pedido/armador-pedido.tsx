@@ -111,7 +111,7 @@ export function ArmadorPedido({ escalas, numeroWhatsapp }: Props) {
             <button
               type="button"
               onClick={() => resumen.noDisponibles.forEach(quitar)}
-              className="font-semibold underline"
+              className="font-semibold underline pointer-coarse:min-h-11"
             >
               Quitarlos
             </button>
@@ -127,7 +127,10 @@ export function ArmadorPedido({ escalas, numeroWhatsapp }: Props) {
             />
           ))}
         </ul>
-        <Link href="/productos" className="text-sm font-semibold text-acento-oscuro underline">
+        <Link
+          href="/productos"
+          className="text-sm font-semibold text-acento-oscuro underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+        >
           ← Seguir sumando productos
         </Link>
       </div>

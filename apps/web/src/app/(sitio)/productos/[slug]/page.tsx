@@ -11,6 +11,10 @@ import { armarUrlImagen, obtenerImagenesParaMostrar } from '@/lib/imagenes';
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Donde se usa el dedo, los links de la ruta miden 44 px de alto; con mouse quedan compactos. */
+const ESTILO_ENLACE_RUTA =
+  'hover:text-texto pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center';
+
 /** Título y descripción de la pestaña según el producto. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -61,11 +65,11 @@ async function DetalleProducto({ params }: Props) {
   return (
     <>
       <nav aria-label="Migas de pan" className="mb-6 text-sm text-texto-suave">
-        <Link href="/" className="hover:text-texto">Inicio</Link>
+        <Link href="/" className={ESTILO_ENLACE_RUTA}>Inicio</Link>
         <span className="mx-2">›</span>
-        <Link href="/productos" className="hover:text-texto">Productos</Link>
+        <Link href="/productos" className={ESTILO_ENLACE_RUTA}>Productos</Link>
         <span className="mx-2">›</span>
-        <Link href={`/productos?categoria=${producto.categoria.slug}`} className="hover:text-texto">
+        <Link href={`/productos?categoria=${producto.categoria.slug}`} className={ESTILO_ENLACE_RUTA}>
           {producto.categoria.nombre}
         </Link>
       </nav>
