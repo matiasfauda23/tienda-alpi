@@ -125,3 +125,7 @@ GitHub Actions corre en cada push y pull request a `main`: primero la verificaci
 ## Pendientes
 
 - **Borrar la columna `hash_refresh_token` de `administradores`:** quedó sin uso desde que las sesiones viven en `sesiones_admin`. Se elimina en un deploy posterior, con su propia migración, para no romper la versión anterior de la API mientras Render hace el cambio.
+- **Poner un tope de tiempo al refresh token anterior:** se sigue aceptando después de una renovación, por si la respuesta se perdió por un corte, pero solo deja de valer cuando se usa el nuevo o vence la sesión. Conviene limitarlo a unos minutos (`auth.service.ts`).
+- **Borrar el borrador que coincide con lo guardado:** no se ofrece recuperarlo, pero queda en el navegador hasta 7 días. Mientras tanto, al salir del panel se avisa que hay cambios sin guardar aunque no los haya (`borradores.ts`).
+- **Borrar el borrador de precios por escala de una variante eliminada:** al eliminarla se borra solo el borrador de sus datos; el de sus precios queda huérfano hasta que vence, con el mismo aviso de más al salir (`seccion-variantes.tsx`).
+- **Avisar bien cuando el navegador no permite guardar borradores:** si el almacenamiento está bloqueado o lleno, el formulario funciona, pero el aviso de salida igual promete que lo escrito se va a encontrar al volver (`cambios-sin-guardar.tsx`).
