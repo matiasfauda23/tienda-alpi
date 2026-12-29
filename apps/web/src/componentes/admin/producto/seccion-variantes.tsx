@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Etiqueta } from '@/componentes/ui/etiqueta';
 import type { Producto, Variante } from '@/lib/api/tipos';
+import { formatearPrecio } from '@/lib/formato';
 import { pedirAdmin } from '@/lib/admin/cliente-admin';
 import { useAccionAdmin } from '@/lib/admin/datos';
 import {
@@ -13,7 +15,8 @@ import {
   validarBorradorVariante,
   type BorradorVariante,
 } from '@/lib/admin/formulario-producto';
-import { leerBorrador, obtenerAlmacen } from '@/lib/admin/borradores';
+import { crearBorradorPreciosFijos } from '@/lib/admin/precios-fijos';
+import { hayBorradorPendiente, obtenerAlmacen } from '@/lib/admin/borradores';
 import { useBorrador, useClaveBorrador } from '@/lib/admin/use-borrador';
 import { AvisoBorrador, MENSAJE_DESCARTAR } from '../aviso-borrador';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
@@ -23,6 +26,40 @@ import { EditorPreciosFijos, FORMULARIO_PRECIOS_FIJOS } from './editor-precios-f
 
 type Props = { producto: Producto; alCambiar: (producto: Producto) => void };
 
+type PropsResumen = {
+  variante: Variante;
+  abierta: boolean;
+  sinGuardar: boolean;
+  idContenido: string;
+  alAlternar: () => void;
+};
+
+/** Renglón que resume una variante y la abre o la cierra. Solo en el celular: en la compu están todas abiertas. */
+function ResumenVariante({ variante, abierta, sinGuardar, idContenido, alAlternar }: PropsResumen) {
+  return (
+    <button
+      type="button"
+      onClick={alAlternar}
+      aria-expanded={abierta}
+      aria-controls={idContenido}
+      className="flex min-h-11 w-full items-center justify-between gap-3 text-left md:hidden"
+    >
+      <span className="min-w-0">
+        <span className="block break-words font-semibold text-texto">{variante.nombre}</span>
+        <span className="block text-sm text-texto-suave">
+          {formatearPrecio(variante.precio)} · Stock {variante.stock}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {sinGuardar && <Etiqueta tono="oferta">Sin guardar</Etiqueta>}
+        <span aria-hidden="true" className={`text-xl text-texto-suave transition ${abierta ? 'rotate-180' : ''}`}>
+          ⌄
+        </span>
+      </span>
+    </button>
+  );
+}
+
 /** Una variante existente: se edita en el lugar y se guarda solo lo que cambió. */
 function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Variante }) {
   const edicion = useBorrador({ formulario: 'variante', id: variante.id, original: crearBorradorVariante(variante) });
@@ -30,13 +67,18 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
   const clavePrecios = useClaveBorrador(FORMULARIO_PRECIOS_FIJOS, variante.id);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const preciosSinGuardar = hayBorradorPendiente(obtenerAlmacen(), clavePrecios, crearBorradorPreciosFijos(variante), {});
   // Si quedaron precios por escala sin guardar, la tabla arranca abierta para que se vean
-  const [verPrecios, setVerPrecios] = useState(() => leerBorrador(obtenerAlmacen(), clavePrecios, {}) !== null);
+  const [verPrecios, setVerPrecios] = useState(preciosSinGuardar);
+  // En el celular arranca plegada, salvo que haya algo recuperado que Marce tenga que ver
+  const [desplegada, setDesplegada] = useState(edicion.recuperado || edicion.hayPregunta || preciosSinGuardar);
+  const idContenido = useId();
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const errores = validarBorradorVariante(borrador);
   const { hayCambios } = edicion;
   const ruta = `/admin/productos/${producto.id}/variantes/${variante.id}`;
   const esUnica = producto.variantes.length === 1;
+  const abierta = desplegada || esUnica;
 
   /** Actualiza el borrador y borra el aviso de "guardado". */
   function cambiar(nuevo: BorradorVariante) {
@@ -56,6 +98,8 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
       alCambiar(resultado.valor);
       setMostrarErrores(false);
       setGuardado(true);
+    } else {
+      setDesplegada(true); // Por si se plegó mientras guardaba: el error tiene que verse
     }
   }
 
@@ -66,7 +110,10 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
       await pedirAdmin<null>(ruta, { metodo: 'DELETE' });
       return pedirAdmin<Producto>(`/admin/productos/${producto.id}`);
     });
-    if (!resultado.ok) return;
+    if (!resultado.ok) {
+      setDesplegada(true);
+      return;
+    }
     edicion.descartar();
     alCambiar(resultado.valor);
   }
@@ -82,44 +129,56 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
 
   return (
     <li className={ESTILO_TARJETA}>
-      <AvisoBorrador borrador={edicion} />
-      <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={cambiar} />
-      <div className="mt-4 flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          onClick={guardar}
-          disabled={!hayCambios || enCurso}
-          className={ESTILOS_ADMIN.botonPrimario}
-        >
-          Guardar variante
-        </button>
-        <button
-          type="button"
-          onClick={() => setVerPrecios(!verPrecios)}
-          aria-expanded={verPrecios}
-          className={ESTILOS_ADMIN.botonTexto}
-        >
-          {verPrecios
-            ? 'Ocultar precios por escala'
-            : `Precios por escala${variante.preciosFijos.length > 0 ? ` (${variante.preciosFijos.length} fijos)` : ''}`}
-        </button>
-        {guardado && (
-          <p role="status" className="text-sm text-acento-oscuro">
-            Cambios guardados.
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={eliminar}
-          disabled={enCurso || esUnica}
-          title={esUnica ? 'Un producto necesita al menos una variante.' : undefined}
-          className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}
-        >
-          Eliminar
-        </button>
+      {!esUnica && (
+        <ResumenVariante
+          variante={variante}
+          abierta={abierta}
+          sinGuardar={hayCambios || preciosSinGuardar}
+          idContenido={idContenido}
+          alAlternar={() => setDesplegada(!desplegada)}
+        />
+      )}
+      {/* Plegada se oculta pero no se desmonta: así no se pierde lo escrito ni el aviso de cambios sin guardar */}
+      <div id={idContenido} className={`${esUnica ? '' : 'mt-4 md:mt-0'} ${abierta ? '' : 'hidden md:block'}`}>
+        <AvisoBorrador borrador={edicion} />
+        <CamposVariante borrador={borrador} errores={mostrarErrores ? errores : {}} alCambiar={cambiar} />
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={guardar}
+            disabled={!hayCambios || enCurso}
+            className={ESTILOS_ADMIN.botonPrimario}
+          >
+            Guardar variante
+          </button>
+          <button
+            type="button"
+            onClick={() => setVerPrecios(!verPrecios)}
+            aria-expanded={verPrecios}
+            className={ESTILOS_ADMIN.botonTexto}
+          >
+            {verPrecios
+              ? 'Ocultar precios por escala'
+              : `Precios por escala${variante.preciosFijos.length > 0 ? ` (${variante.preciosFijos.length} fijos)` : ''}`}
+          </button>
+          {guardado && (
+            <p role="status" className="text-sm text-acento-oscuro">
+              Cambios guardados.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={eliminar}
+            disabled={enCurso || esUnica}
+            title={esUnica ? 'Un producto necesita al menos una variante.' : undefined}
+            className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}
+          >
+            Eliminar
+          </button>
+        </div>
+        <AvisoError mensaje={error} />
+        {verPrecios && <EditorPreciosFijos producto={producto} variante={variante} alCambiar={alCambiar} />}
       </div>
-      <AvisoError mensaje={error} />
-      {verPrecios && <EditorPreciosFijos producto={producto} variante={variante} alCambiar={alCambiar} />}
     </li>
   );
 }

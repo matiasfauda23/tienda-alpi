@@ -21,6 +21,7 @@ import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposProducto } from './campos-producto';
+import { IndiceSecciones, ParteDelProducto } from './indice-secciones';
 import { SeccionFotos } from './seccion-fotos';
 import { SeccionVariantes } from './seccion-variantes';
 
@@ -83,7 +84,7 @@ function SeccionDatosProducto({ producto, categorias, alGuardar }: PropsDatos) {
   );
 }
 
-/** Carga el producto y las categorías, y muestra las dos secciones del editor. */
+/** Carga el producto y las categorías, y muestra las secciones del editor con su índice. */
 function EditorProductoCargado({ id }: { id: string }) {
   const producto = useDatosAdmin<Producto>(`/admin/productos/${id}`);
   const categorias = useDatosAdmin<Categoria[]>('/admin/categorias');
@@ -113,14 +114,21 @@ function EditorProductoCargado({ id }: { id: string }) {
           </a>
         )}
       </div>
-      <SeccionDatosProducto
-        key={datos.id}
-        producto={datos}
-        categorias={ordenarCategorias(categorias.carga.datos)}
-        alGuardar={producto.reemplazar}
-      />
-      <SeccionFotos producto={datos} alCambiar={producto.reemplazar} />
-      <SeccionVariantes producto={datos} alCambiar={producto.reemplazar} />
+      <IndiceSecciones />
+      <ParteDelProducto id="datos">
+        <SeccionDatosProducto
+          key={datos.id}
+          producto={datos}
+          categorias={ordenarCategorias(categorias.carga.datos)}
+          alGuardar={producto.reemplazar}
+        />
+      </ParteDelProducto>
+      <ParteDelProducto id="fotos">
+        <SeccionFotos producto={datos} alCambiar={producto.reemplazar} />
+      </ParteDelProducto>
+      <ParteDelProducto id="variantes">
+        <SeccionVariantes producto={datos} alCambiar={producto.reemplazar} />
+      </ParteDelProducto>
     </div>
   );
 }

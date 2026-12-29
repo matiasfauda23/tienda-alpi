@@ -42,7 +42,8 @@ for (const { nombre, ruta, listo } of PANTALLAS) {
 test('al editar un producto, "Eliminar" queda lejos de "Guardar" y todo se toca cómodo', async ({ page }) => {
   await page.goto('/admin/productos');
   await page.getByRole('link', { name: MATE.nombre }).click();
-  await page.getByRole('button', { name: 'Precios por escala' }).first().click();
+  await page.getByRole('button', { name: /^Negro/ }).click();
+  await page.getByRole('button', { name: 'Precios por escala' }).click();
   await expect(page.getByLabel('Precio fijo para Mayorista')).toBeVisible();
   expect(await buscarControlesChicos(page)).toEqual([]);
   await exigirSinDeslizarDeCostado(page);

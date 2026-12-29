@@ -8,6 +8,7 @@ import {
   DURACION_BORRADOR_MS,
   guardarBorrador,
   hayBorradoresDe,
+  hayBorradorPendiente,
   leerBorrador,
   serializar,
   type Almacen,
@@ -138,5 +139,14 @@ describe('decidirRecuperacion', () => {
 
   it('si lo escrito ya está guardado, no hay nada que recuperar', () => {
     expect(decidirRecuperacion(borrador, ESCRITO)).toEqual({ tipo: 'ninguna' });
+  });
+});
+
+describe('hayBorradorPendiente', () => {
+  it('avisa solo si hay algo escrito que difiere de lo guardado', () => {
+    expect(hayBorradorPendiente(almacen, CLAVE, ORIGINAL, ORIGINAL)).toBe(false);
+    guardarBorrador(almacen, CLAVE, serializar(ORIGINAL), ESCRITO);
+    expect(hayBorradorPendiente(almacen, CLAVE, ORIGINAL, ORIGINAL)).toBe(true);
+    expect(hayBorradorPendiente(almacen, CLAVE, ESCRITO, ORIGINAL)).toBe(false);
   });
 });

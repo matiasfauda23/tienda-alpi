@@ -139,6 +139,11 @@ export function decidirRecuperacion<T>(guardado: BorradorGuardado<T> | null, ori
   return { tipo: guardado.base === base ? 'recuperar' : 'preguntar', valor: guardado.valor };
 }
 
+/** Indica si hay un borrador con cambios de verdad: que exista y no coincida con lo que ya está guardado. */
+export function hayBorradorPendiente<T>(almacen: Almacen | null, clave: string, original: T, modelo: unknown): boolean {
+  return decidirRecuperacion(leerBorrador<T>(almacen, clave, modelo), original).tipo !== 'ninguna';
+}
+
 /** Devuelve el almacenamiento del navegador, o null si está bloqueado o no existe. */
 export function obtenerAlmacen(): Almacen | null {
   try {

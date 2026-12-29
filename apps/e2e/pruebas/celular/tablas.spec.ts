@@ -15,7 +15,8 @@ test('los productos se ven como tarjetas, con el precio, el stock y "Ocultar" a 
 test('los precios por escala muestran el campo y el precio final sin deslizar', async ({ page }) => {
   await page.goto('/admin/productos');
   await page.getByRole('link', { name: MATE.nombre }).click();
-  await page.getByRole('button', { name: 'Precios por escala' }).first().click();
+  await page.getByRole('button', { name: /^Negro/ }).click();
+  await page.getByRole('button', { name: 'Precios por escala' }).click();
   const tarjeta = page.getByRole('table', { name: 'Precios por escala' }).getByRole('row', { name: /Mayorista/ });
   await tarjeta.getByLabel('Precio fijo para Mayorista').fill('8500');
   await exigirQueEntreALoAncho(page, tarjeta.getByLabel('Precio fijo para Mayorista'));
