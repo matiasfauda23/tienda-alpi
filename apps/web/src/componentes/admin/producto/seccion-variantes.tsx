@@ -16,13 +16,12 @@ import {
   type BorradorVariante,
 } from '@/lib/admin/formulario-producto';
 import { crearBorradorPreciosFijos } from '@/lib/admin/precios-fijos';
-import { hayBorradorPendiente, obtenerAlmacen } from '@/lib/admin/borradores';
-import { useBorrador, useClaveBorrador } from '@/lib/admin/use-borrador';
+import { useBorrador } from '@/lib/admin/use-borrador';
 import { AvisoBorrador, MENSAJE_DESCARTAR } from '../aviso-borrador';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 import { CamposVariante } from './campos-variante';
-import { EditorPreciosFijos, FORMULARIO_PRECIOS_FIJOS } from './editor-precios-fijos';
+import { EditorPreciosFijos } from './editor-precios-fijos';
 
 type Props = { producto: Producto; alCambiar: (producto: Producto) => void };
 
@@ -64,21 +63,29 @@ function ResumenVariante({ variante, abierta, sinGuardar, idContenido, alAlterna
 function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Variante }) {
   const edicion = useBorrador({ formulario: 'variante', id: variante.id, original: crearBorradorVariante(variante) });
   const borrador = edicion.valor;
-  const clavePrecios = useClaveBorrador(FORMULARIO_PRECIOS_FIJOS, variante.id);
+  // Vive acá, y no en la tabla, para que la marca "Sin guardar" lo siga aunque la tabla esté cerrada
+  const edicionPrecios = useBorrador({
+    formulario: 'precios-fijos',
+    id: variante.id,
+    original: crearBorradorPreciosFijos(variante),
+    modelo: {},
+  });
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);
-  const preciosSinGuardar = hayBorradorPendiente(obtenerAlmacen(), clavePrecios, crearBorradorPreciosFijos(variante), {});
+  const preciosSinGuardar = edicionPrecios.hayCambios || edicionPrecios.hayPregunta;
+  const esUnica = producto.variantes.length === 1;
   // Si quedaron precios por escala sin guardar, la tabla arranca abierta para que se vean
   const [verPrecios, setVerPrecios] = useState(preciosSinGuardar);
-  // En el celular arranca plegada, salvo que haya algo recuperado que Marce tenga que ver
-  const [desplegada, setDesplegada] = useState(edicion.recuperado || edicion.hayPregunta || preciosSinGuardar);
+  // En el celular arranca plegada, salvo que sea la única o haya algo recuperado que Marce tenga que ver
+  const [abierta, setAbierta] = useState(esUnica || edicion.recuperado || edicion.hayPregunta || preciosSinGuardar);
   const idContenido = useId();
   const { ejecutar, enCurso, error } = useAccionAdmin();
   const errores = validarBorradorVariante(borrador);
   const { hayCambios } = edicion;
   const ruta = `/admin/productos/${producto.id}/variantes/${variante.id}`;
-  const esUnica = producto.variantes.length === 1;
-  const abierta = desplegada || esUnica;
+
+  // Si quedó como única se abre, y sigue abierta aunque después se agregue otra
+  if (esUnica && !abierta) setAbierta(true);
 
   /** Actualiza el borrador y borra el aviso de "guardado". */
   function cambiar(nuevo: BorradorVariante) {
@@ -99,7 +106,7 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
       setMostrarErrores(false);
       setGuardado(true);
     } else {
-      setDesplegada(true); // Por si se plegó mientras guardaba: el error tiene que verse
+      setAbierta(true); // Por si se plegó mientras guardaba: el error tiene que verse
     }
   }
 
@@ -111,7 +118,7 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
       return pedirAdmin<Producto>(`/admin/productos/${producto.id}`);
     });
     if (!resultado.ok) {
-      setDesplegada(true);
+      setAbierta(true);
       return;
     }
     edicion.descartar();
@@ -135,7 +142,7 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
           abierta={abierta}
           sinGuardar={hayCambios || preciosSinGuardar}
           idContenido={idContenido}
-          alAlternar={() => setDesplegada(!desplegada)}
+          alAlternar={() => setAbierta(!abierta)}
         />
       )}
       {/* Plegada se oculta pero no se desmonta: así no se pierde lo escrito ni el aviso de cambios sin guardar */}
@@ -177,7 +184,9 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
           </button>
         </div>
         <AvisoError mensaje={error} />
-        {verPrecios && <EditorPreciosFijos producto={producto} variante={variante} alCambiar={alCambiar} />}
+        {verPrecios && (
+          <EditorPreciosFijos producto={producto} variante={variante} edicion={edicionPrecios} alCambiar={alCambiar} />
+        )}
       </div>
     </li>
   );

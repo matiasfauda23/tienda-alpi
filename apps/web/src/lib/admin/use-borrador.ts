@@ -25,10 +25,13 @@ type Opciones<T> = {
 };
 
 /** Devuelve la clave del borrador de un formulario para el administrador que inició sesión. */
-export function useClaveBorrador(formulario: string, id?: string): string {
+function useClaveBorrador(formulario: string, id?: string): string {
   const { sesion } = useSesion();
   return armarClaveBorrador(sesion.estado === 'activa' ? sesion.administrador.id : '', formulario, id);
 }
+
+/** Lo que devuelve useBorrador, para pasárselo a otro componente. */
+export type EstadoFormulario<T> = ReturnType<typeof useBorrador<T>>;
 
 /** Valor de un formulario que se guarda en el navegador mientras se escribe y se recupera al volver. */
 export function useBorrador<T>({ formulario, id, original, modelo = original }: Opciones<T>) {

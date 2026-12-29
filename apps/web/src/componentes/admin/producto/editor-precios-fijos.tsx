@@ -13,28 +13,26 @@ import {
   crearBorradorPreciosFijos,
   sonDistintosPreciosFijos,
   validarBorradorPreciosFijos,
+  type BorradorPreciosFijos,
 } from '@/lib/admin/precios-fijos';
-import { useBorrador } from '@/lib/admin/use-borrador';
+import type { EstadoFormulario } from '@/lib/admin/use-borrador';
 import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
 import { CeldaAdaptable, FilaAdaptable, TablaAdaptable } from '../tabla-adaptable';
 
 const COLUMNAS = ['Escala', 'Unidades', 'Con %', 'Precio fijo', 'Precio final'] as const;
 
-type Props = { producto: Producto; variante: Variante; alCambiar: (producto: Producto) => void };
-
-/** Nombre con el que se guarda el borrador de los precios fijos de una variante. */
-export const FORMULARIO_PRECIOS_FIJOS = 'precios-fijos';
+type Props = {
+  producto: Producto;
+  variante: Variante;
+  /** Lo que se está escribiendo; lo guarda la variante, para saber si falta guardar aunque la tabla esté cerrada. */
+  edicion: EstadoFormulario<BorradorPreciosFijos>;
+  alCambiar: (producto: Producto) => void;
+};
 
 /** Tabla para poner precios redondos por escala; vacío = se usa el porcentaje de la escala. */
-export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
+export function EditorPreciosFijos({ producto, variante, edicion, alCambiar }: Props) {
   const { carga, recargar } = useDatosAdmin<EscalaPrecio[]>('/escalas');
-  const edicion = useBorrador({
-    formulario: FORMULARIO_PRECIOS_FIJOS,
-    id: variante.id,
-    original: crearBorradorPreciosFijos(variante),
-    modelo: {},
-  });
   const borrador = edicion.valor;
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [guardado, setGuardado] = useState(false);

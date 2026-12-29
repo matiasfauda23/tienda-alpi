@@ -64,3 +64,34 @@ test('si el producto tiene una sola variante, se ve abierta', async ({ page }) =
   await abrirProducto(page, TERMO.nombre);
   await expect(page.getByLabel('Stock')).toBeVisible();
 });
+
+test('la marca "Sin guardar" sigue a los precios por escala mientras se escriben', async ({ page }) => {
+  await abrirProducto(page, MATE.nombre);
+  const negro = page.getByRole('button', { name: /^Negro/ });
+  await negro.click();
+  await page.getByRole('button', { name: 'Precios por escala' }).click();
+  await page.getByLabel('Precio fijo para Mayorista').fill('8500');
+  await expect(negro).toContainText('Sin guardar');
+  await page.getByLabel('Precio fijo para Mayorista').fill('');
+  await expect(negro).not.toContainText('Sin guardar');
+});
+
+test('la única variante sigue abierta al agregar otra', async ({ page }) => {
+  await abrirProducto(page, TERMO.nombre);
+  await page.getByRole('button', { name: '+ Agregar variante' }).click();
+  await page.getByLabel('SKU (código)').last().fill('TERMO-PLEGABLE');
+  await page.getByLabel('Nombre (color o modelo)').last().fill('Rojo');
+  await page.getByLabel('Precio ($)', { exact: true }).last().fill('31000');
+  await page.getByLabel('Stock').last().fill('3');
+  await page.getByRole('button', { name: 'Crear variante' }).click();
+
+  await expect(page.getByRole('button', { name: /^Rojo/ })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: /^Único/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByLabel('Stock').first()).toBeVisible();
+
+  // Se deja el producto como estaba para las demás pruebas
+  page.on('dialog', (dialogo) => dialogo.accept());
+  await page.getByRole('button', { name: /^Rojo/ }).click();
+  await page.getByRole('button', { name: 'Eliminar' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Variantes (1)' })).toBeVisible();
+});
