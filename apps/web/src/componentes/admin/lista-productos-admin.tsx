@@ -10,6 +10,9 @@ import { useAccionAdmin, useDatosAdmin } from '@/lib/admin/datos';
 import { filtrarProductosAdmin, type FiltroEstado } from '@/lib/admin/productos-admin';
 import { calcularStockTotal, obtenerEstadoStock } from '@/lib/productos';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from './comunes';
+import { CeldaAdaptable, FilaAdaptable, TablaAdaptable } from './tabla-adaptable';
+
+const COLUMNAS = ['Producto', 'Variantes', 'Desde', 'Stock', 'En la tienda'] as const;
 
 /** Muestra el stock total, resaltando si está bajo o agotado. */
 function CeldaStock({ producto }: { producto: Producto }) {
@@ -76,58 +79,45 @@ export function ListaProductosAdmin() {
           No hay productos que coincidan.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-borde bg-superficie">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="border-b border-borde text-left text-texto-suave">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Producto</th>
-                <th scope="col" className="px-4 py-3 font-medium">Variantes</th>
-                <th scope="col" className="px-4 py-3 font-medium">Desde</th>
-                <th scope="col" className="px-4 py-3 font-medium">Stock</th>
-                <th scope="col" className="px-4 py-3 font-medium">En la tienda</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((producto) => (
-                <tr key={producto.id} className="border-b border-borde last:border-0">
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/productos/${producto.id}`}
-                      className="font-semibold text-texto hover:text-acento-oscuro"
-                    >
-                      {producto.nombre}
-                    </Link>
-                    <p className="text-xs text-texto-suave">
-                      {producto.categoria.nombre}
-                      {producto.destacado && ' · Destacado'}
-                      {producto.nuevo && ' · Nuevo'}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 text-texto-suave">{producto.variantes.length}</td>
-                  <td className="px-4 py-3">{formatearPrecio(producto.precioDesde)}</td>
-                  <td className="px-4 py-3">
-                    <CeldaStock producto={producto} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <Etiqueta tono={producto.activo ? 'acento' : 'neutro'}>
-                        {producto.activo ? 'Visible' : 'Oculto'}
-                      </Etiqueta>
-                      <button
-                        type="button"
-                        disabled={enCurso}
-                        onClick={() => alternarActivo(producto)}
-                        className={ESTILOS_ADMIN.botonSecundario}
-                      >
-                        {producto.activo ? 'Ocultar' : 'Mostrar'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TablaAdaptable nombre="Productos" columnas={COLUMNAS}>
+          {visibles.map((producto) => (
+            <FilaAdaptable key={producto.id}>
+              <CeldaAdaptable esTitulo>
+                <Link
+                  href={`/admin/productos/${producto.id}`}
+                  className="flex min-h-11 items-center text-base font-semibold text-texto hover:text-acento-oscuro md:min-h-0 md:text-sm"
+                >
+                  {producto.nombre}
+                </Link>
+                <p className="text-xs text-texto-suave">
+                  {producto.categoria.nombre}
+                  {producto.destacado && ' · Destacado'}
+                  {producto.nuevo && ' · Nuevo'}
+                </p>
+              </CeldaAdaptable>
+              <CeldaAdaptable etiqueta="Variantes">{producto.variantes.length}</CeldaAdaptable>
+              <CeldaAdaptable etiqueta="Desde">{formatearPrecio(producto.precioDesde)}</CeldaAdaptable>
+              <CeldaAdaptable etiqueta="Stock">
+                <CeldaStock producto={producto} />
+              </CeldaAdaptable>
+              <CeldaAdaptable etiqueta="En la tienda">
+                <div className="flex items-center gap-3">
+                  <Etiqueta tono={producto.activo ? 'acento' : 'neutro'}>
+                    {producto.activo ? 'Visible' : 'Oculto'}
+                  </Etiqueta>
+                  <button
+                    type="button"
+                    disabled={enCurso}
+                    onClick={() => alternarActivo(producto)}
+                    className={ESTILOS_ADMIN.botonSecundario}
+                  >
+                    {producto.activo ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+              </CeldaAdaptable>
+            </FilaAdaptable>
+          ))}
+        </TablaAdaptable>
       )}
     </div>
   );

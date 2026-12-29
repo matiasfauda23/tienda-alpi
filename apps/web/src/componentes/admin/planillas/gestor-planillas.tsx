@@ -15,6 +15,14 @@ import type {
 } from '@/lib/admin/tipos';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from '../producto/campo';
+import { CeldaAdaptable, FilaAdaptable, TablaAdaptable } from '../tabla-adaptable';
+
+const CAMPOS = ['precio', 'precioOferta', 'stock'] as const;
+const ETIQUETAS_CAMPO: Record<keyof ValoresVariante, string> = {
+  precio: 'Precio',
+  precioOferta: 'Oferta',
+  stock: 'Stock',
+};
 
 type Etapa =
   | { tipo: 'elegir' }
@@ -76,47 +84,39 @@ function TablaErrores({ errores }: { errores: ErrorDeFila[] }) {
 function CeldaCambio({ cambio, campo }: { cambio: CambioVariante; campo: keyof ValoresVariante }) {
   const formatear = (valores: ValoresVariante) =>
     campo === 'stock' ? String(valores.stock) : campo === 'precio' ? formatearPrecio(valores.precio) : describirOferta(valores.precioOferta);
-  if (!camposModificados(cambio).includes(campo)) {
-    return <td className="px-3 py-2 text-texto-suave">{formatear(cambio.despues)}</td>;
-  }
+  const cambia = camposModificados(cambio).includes(campo);
   return (
-    <td className="px-3 py-2">
-      <span className="text-texto-suave line-through">{formatear(cambio.antes)}</span>{' '}
-      <span className="font-semibold text-acento-oscuro">→ {formatear(cambio.despues)}</span>
-    </td>
+    <CeldaAdaptable etiqueta={ETIQUETAS_CAMPO[campo]}>
+      {cambia ? (
+        <span>
+          <span className="text-texto-suave line-through">{formatear(cambio.antes)}</span>{' '}
+          <span className="font-semibold text-acento-oscuro">→ {formatear(cambio.despues)}</span>
+        </span>
+      ) : (
+        <span className="text-texto-suave">{formatear(cambio.despues)}</span>
+      )}
+    </CeldaAdaptable>
   );
 }
 
 /** Tabla con los cambios que se aplicarían. */
 function TablaCambios({ cambios }: { cambios: CambioVariante[] }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-borde">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="border-b border-borde text-left text-texto-suave">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Variante</th>
-            <th scope="col" className="px-3 py-2 font-medium">Precio</th>
-            <th scope="col" className="px-3 py-2 font-medium">Oferta</th>
-            <th scope="col" className="px-3 py-2 font-medium">Stock</th>
-          </tr>
-        </thead>
-        <tbody>
-          {cambios.map((cambio) => (
-            <tr key={cambio.varianteId} className="border-b border-borde last:border-0">
-              <td className="px-3 py-2">
-                <span className="font-semibold text-texto">{cambio.producto}</span>
-                <span className="block text-xs text-texto-suave">
-                  {cambio.variante} · {cambio.sku}
-                </span>
-              </td>
-              <CeldaCambio cambio={cambio} campo="precio" />
-              <CeldaCambio cambio={cambio} campo="precioOferta" />
-              <CeldaCambio cambio={cambio} campo="stock" />
-            </tr>
+    <TablaAdaptable nombre="Cambios de la planilla" columnas={['Variante', ...CAMPOS.map((campo) => ETIQUETAS_CAMPO[campo])]}>
+      {cambios.map((cambio) => (
+        <FilaAdaptable key={cambio.varianteId}>
+          <CeldaAdaptable esTitulo>
+            <span className="font-semibold text-texto">{cambio.producto}</span>
+            <span className="block break-words text-xs text-texto-suave">
+              {cambio.variante} · {cambio.sku}
+            </span>
+          </CeldaAdaptable>
+          {CAMPOS.map((campo) => (
+            <CeldaCambio key={campo} cambio={cambio} campo={campo} />
           ))}
-        </tbody>
-      </table>
-    </div>
+        </FilaAdaptable>
+      ))}
+    </TablaAdaptable>
   );
 }
 

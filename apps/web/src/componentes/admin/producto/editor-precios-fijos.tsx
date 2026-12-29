@@ -17,6 +17,9 @@ import {
 import { useBorrador } from '@/lib/admin/use-borrador';
 import { AvisoBorrador } from '../aviso-borrador';
 import { AvisoError, CargandoAdmin, ErrorDeCarga, ESTILOS_ADMIN } from '../comunes';
+import { CeldaAdaptable, FilaAdaptable, TablaAdaptable } from '../tabla-adaptable';
+
+const COLUMNAS = ['Escala', 'Unidades', 'Con %', 'Precio fijo', 'Precio final'] as const;
 
 type Props = { producto: Producto; variante: Variante; alCambiar: (producto: Producto) => void };
 
@@ -81,48 +84,39 @@ export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
         Dejá vacío para usar el porcentaje de la escala. Se calcula sobre el precio guardado (
         {formatearPrecio(variante.precio)}); si cambiaste el precio arriba, guardá la variante primero.
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="text-left text-texto-suave">
-            <tr>
-              <th scope="col" className="py-2 pr-3 font-medium">Escala</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Unidades</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Con %</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Precio fijo</th>
-              <th scope="col" className="py-2 font-medium">Precio final</th>
-            </tr>
-          </thead>
-          <tbody>
-            {vistaPrevia.map(({ escala, cantidadMaxima, precioUnitario }) => (
-              <tr key={escala.id} className="border-t border-borde">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold text-texto">
-                  {escala.nombre}
-                </th>
-                <td className="py-2 pr-3 text-texto-suave">{describirRango(escala.cantidadMinima, cantidadMaxima)}</td>
-                <td className="py-2 pr-3 text-texto-suave">
-                  {formatearPrecio(aplicarDescuento(variante.precio, escala.porcentajeDescuento))}
-                  {escala.porcentajeDescuento > 0 && ` (-${escala.porcentajeDescuento}%)`}
-                </td>
-                <td className="py-2 pr-3">
-                  <input
-                    inputMode="numeric"
-                    value={borrador[escala.id] ?? ''}
-                    onChange={(evento) => cambiar(escala.id, evento.target.value)}
-                    placeholder="Usar %"
-                    aria-label={`Precio fijo para ${escala.nombre}`}
-                    aria-invalid={mostrarErrores && Boolean(errores[escala.id])}
-                    className={`${ESTILOS_ADMIN.campo} w-32`}
-                  />
-                  {mostrarErrores && errores[escala.id] && (
-                    <span className="block text-xs text-oferta">{errores[escala.id]}</span>
-                  )}
-                </td>
-                <td className="py-2 font-semibold text-texto">{formatearPrecio(precioUnitario)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TablaAdaptable nombre="Precios por escala" columnas={COLUMNAS}>
+        {vistaPrevia.map(({ escala, cantidadMaxima, precioUnitario }) => (
+          <FilaAdaptable key={escala.id}>
+            <CeldaAdaptable esTitulo>
+              <span className="font-semibold text-texto">{escala.nombre}</span>
+            </CeldaAdaptable>
+            <CeldaAdaptable etiqueta="Unidades">{describirRango(escala.cantidadMinima, cantidadMaxima)}</CeldaAdaptable>
+            <CeldaAdaptable etiqueta="Con %">
+              {formatearPrecio(aplicarDescuento(variante.precio, escala.porcentajeDescuento))}
+              {escala.porcentajeDescuento > 0 && ` (-${escala.porcentajeDescuento}%)`}
+            </CeldaAdaptable>
+            <CeldaAdaptable etiqueta="Precio fijo" media>
+              <input
+                inputMode="numeric"
+                value={borrador[escala.id] ?? ''}
+                onChange={(evento) => cambiar(escala.id, evento.target.value)}
+                placeholder="Usar %"
+                aria-label={`Precio fijo para ${escala.nombre}`}
+                aria-invalid={mostrarErrores && Boolean(errores[escala.id])}
+                className={`${ESTILOS_ADMIN.campo} md:max-w-32`}
+              />
+              {mostrarErrores && errores[escala.id] && (
+                <span className="block text-xs text-oferta">{errores[escala.id]}</span>
+              )}
+            </CeldaAdaptable>
+            <CeldaAdaptable etiqueta="Precio final" media>
+              <span className="flex min-h-11 items-center text-base font-semibold text-texto md:text-sm">
+                {formatearPrecio(precioUnitario)}
+              </span>
+            </CeldaAdaptable>
+          </FilaAdaptable>
+        ))}
+      </TablaAdaptable>
       {variante.precioOferta !== null && (
         <p className="mt-2 text-xs text-texto-suave">
           Esta variante tiene oferta ({formatearPrecio(variante.precioOferta)}): si es más barata, se usa la oferta.
