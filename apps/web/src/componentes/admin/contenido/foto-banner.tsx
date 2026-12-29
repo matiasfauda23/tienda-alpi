@@ -67,7 +67,7 @@ export function FotoBanner({ imagen, alGuardar }: Props) {
           <input
             key={claveInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif"
+            accept="image/*"
             disabled={ocupado}
             onChange={alElegirFoto}
             className="sr-only"

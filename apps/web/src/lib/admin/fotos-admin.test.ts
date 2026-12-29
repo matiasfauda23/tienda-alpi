@@ -14,9 +14,15 @@ describe('validarFoto', () => {
     expect(validarFoto({ name: 'IMG_0001.HEIC', size: 2_000_000 })).toBeNull();
   });
 
-  it('rechaza otros formatos y vacíos', () => {
-    expect(validarFoto({ name: 'logo.svg', size: 1000 })).toContain('no es una foto');
-    expect(validarFoto({ name: 'precios.pdf', size: 1000 })).toContain('no es una foto');
+  it('rechaza otros formatos, también de imagen, y dice cuáles sirven', () => {
+    ['baile.gif', 'logo.svg', 'precios.pdf'].forEach((name) =>
+      expect(validarFoto({ name, size: 1000 })).toBe(
+        `"${name}" no se puede subir: tiene que ser una foto JPG, PNG, WebP, AVIF o HEIC.`,
+      ),
+    );
+  });
+
+  it('rechaza archivos vacíos', () => {
     expect(validarFoto({ name: 'foto.jpg', size: 0 })).toContain('vacío');
   });
 

@@ -8,7 +8,7 @@ async function abrirFotos(page: Page) {
   await page.goto('/admin/productos');
   await page.getByRole('link', { name: TERMO.nombre }).click();
   await expect(page.getByRole('heading', { name: /^Fotos/ })).toBeVisible();
-  return page.locator('#fotos input[type="file"]');
+  return page.getByLabel('Elegir de la galería');
 }
 
 test('si una foto falla suben las demás, dice cuál fue y se puede reintentar', async ({ page }) => {
@@ -45,8 +45,42 @@ test('un archivo que no es una foto no frena a los demás', async ({ page }) => 
     crearFotoLiviana('mate.jpg'),
   ]);
   await expect(page.getByText('Subimos 1 de 2 fotos.')).toBeVisible();
-  await expect(page.locator('#fotos').getByRole('alert')).toContainText('"precios.pdf" no es una foto');
+  await expect(page.locator('#fotos').getByRole('alert')).toContainText('"precios.pdf" no se puede subir');
   await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+});
+
+test('"Sacar foto" abre la cámara trasera y sube la foto', async ({ page }) => {
+  const recibidas = await simularFotos(page);
+  const galeria = await abrirFotos(page);
+  const camara = page.getByLabel('Sacar foto');
+  // Con "capture" y solo imágenes, Chrome en Android abre la cámara en vez del selector de fotos
+  await expect(camara).toHaveAttribute('capture', 'environment');
+  await expect(camara).toHaveAttribute('accept', 'image/*');
+  await expect(galeria).toHaveAttribute('accept', 'image/*');
+  await expect(galeria).not.toHaveAttribute('capture');
+  for (const texto of ['Sacar foto', 'Elegir de la galería']) {
+    await exigirAltoParaTocar(page.locator('#fotos label', { hasText: texto }));
+  }
+  await exigirSinDeslizarDeCostado(page);
+
+  await camara.setInputFiles(crearFotoLiviana('1767034800000.jpg'));
+  await expect(page.getByText('Foto subida.')).toBeVisible();
+  expect(recibidas.map(({ nombre }) => nombre)).toEqual(['1767034800000.jpg']);
+});
+
+test('un GIF no se sube y el aviso dice qué formatos sirven, también en el banner', async ({ page }) => {
+  const recibidas = await simularFotos(page);
+  const gif = { name: 'baile.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') };
+  const aviso = '"baile.gif" no se puede subir: tiene que ser una foto JPG, PNG, WebP, AVIF o HEIC.';
+  await (await abrirFotos(page)).setInputFiles(gif);
+  await expect(page.locator('#fotos').getByRole('alert')).toHaveText(aviso);
+  expect(recibidas).toHaveLength(0);
+
+  await page.goto('/admin/contenido');
+  const banner = page.locator('input[type="file"]');
+  await expect(banner).toHaveAttribute('accept', 'image/*');
+  await banner.setInputFiles(gif);
+  await expect(page.getByText(aviso)).toBeVisible();
 });
 
 test('los botones de cada foto se tocan cómodo', async ({ page }) => {

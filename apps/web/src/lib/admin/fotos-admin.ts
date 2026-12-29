@@ -8,7 +8,7 @@ const EXTENSIONES_ACEPTADAS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic
 export function validarFoto(archivo: { name: string; size: number }): string | null {
   const nombre = archivo.name.toLowerCase();
   if (!EXTENSIONES_ACEPTADAS.some((extension) => nombre.endsWith(extension))) {
-    return `"${archivo.name}" no es una foto (JPG, PNG, WebP, AVIF o HEIC).`;
+    return `"${archivo.name}" no se puede subir: tiene que ser una foto JPG, PNG, WebP, AVIF o HEIC.`;
   }
   if (archivo.size === 0) return `"${archivo.name}" está vacío.`;
   return null;

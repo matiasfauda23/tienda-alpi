@@ -174,6 +174,32 @@ function ResumenSubida({ resumen: { subidas, fallidas, sobrantes }, alReintentar
   );
 }
 
+type PropsBoton = {
+  texto: string;
+  ocupado: boolean;
+  /** Abre directo la cámara trasera en vez del selector de fotos; solo tiene efecto en el celular. */
+  conCamara?: boolean;
+  alElegir: (evento: ChangeEvent<HTMLInputElement>) => void;
+};
+
+/** Botón para elegir varias fotos o sacar una. */
+function BotonFotos({ texto, ocupado, conCamara = false, alElegir }: PropsBoton) {
+  return (
+    <label className={`cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${ocupado ? 'opacity-50' : ''}`}>
+      {texto}
+      <input
+        type="file"
+        multiple={!conCamara}
+        accept="image/*"
+        capture={conCamara ? 'environment' : undefined}
+        disabled={ocupado}
+        onChange={alElegir}
+        className="sr-only"
+      />
+    </label>
+  );
+}
+
 /** Sección de fotos del editor: subir varias, ordenar, elegir la principal y borrar. */
 export function SeccionFotos({ producto, alCambiar }: Props) {
   const { ejecutar } = useAccionAdmin();
@@ -266,18 +292,13 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
       )}
 
       {lugaresLibres > 0 ? (
-        <label className={`cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${subiendo ? 'opacity-50' : ''}`}>
-          {progreso ?? '+ Subir fotos'}
-          <input
-            key={claveInput}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif"
-            disabled={subiendo}
-            onChange={alElegirFotos}
-            className="sr-only"
-          />
-        </label>
+        <div key={claveInput} className="flex flex-wrap gap-3">
+          <BotonFotos texto={progreso ?? 'Elegir de la galería'} ocupado={subiendo} alElegir={alElegirFotos} />
+          {/* Solo donde se maneja con el dedo: en la compu "capture" no hace nada y serían dos botones iguales */}
+          <div className="hidden pointer-coarse:block">
+            <BotonFotos texto="Sacar foto" ocupado={subiendo} conCamara alElegir={alElegirFotos} />
+          </div>
+        </div>
       ) : (
         <p className="text-sm text-texto-suave">Llegaste al máximo de {MAXIMO_FOTOS} fotos.</p>
       )}
