@@ -9,7 +9,7 @@ export function IndicadorPedido() {
   return (
     <Link
       href="/pedido"
-      className="inline-flex items-center gap-2 rounded-full border border-borde bg-superficie px-3 py-1.5 text-sm font-semibold text-texto transition hover:border-acento"
+      className="inline-flex min-h-11 items-center gap-2 menu:min-h-0 rounded-full border border-borde bg-superficie px-3 py-1.5 text-sm font-semibold text-texto transition hover:border-acento"
     >
       Mi pedido
       {totalUnidades > 0 && (

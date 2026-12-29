@@ -12,12 +12,21 @@
   --color-acento-tinta: #3f4a2c; /* Texto sobre fondos destacados */
   --color-oferta: #a4532f; /* Ofertas y "últimas unidades" */
   --color-borde: #e4e0d8; /* Líneas divisorias */
+
+  --breakpoint-menu: 56.25rem; /* 900 px: desde acá entran todos los links del encabezado */
 }
 
 /* Tipografías: "inline" porque las variables las crea next/font en el layout */
 @theme inline {
   --font-titulos: var(--font-fraunces), Georgia, serif;
   --font-texto: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* Con el menú del celular abierto, la página de fondo no se desliza */
+@media (width < 56.25rem) {
+  html:has([data-bloquea-pagina]) {
+    overflow: hidden;
+  }
 }
 
 body {

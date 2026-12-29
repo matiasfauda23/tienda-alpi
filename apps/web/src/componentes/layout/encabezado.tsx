@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { IndicadorPedido } from '../pedido/indicador-pedido';
 import { Logo } from '../ui/logo';
+import { MenuCelular } from './menu-celular';
 
 /** Secciones del menú principal. */
 const ENLACES = [
@@ -10,19 +11,16 @@ const ENLACES = [
   { href: '/preguntas-frecuentes', texto: 'Preguntas frecuentes' },
 ] as const;
 
-/** Encabezado con el logo, el menú (desplazable en celulares) y el acceso al pedido. */
+/** Encabezado con el logo, el acceso al pedido y el menú: a la vista en la compu y desplegable en el celular. */
 export function Encabezado() {
   return (
-    <header className="border-b border-borde bg-superficie">
-      <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
+    <header className="relative border-b border-borde bg-superficie">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6 menu:gap-6">
         <Link href="/" aria-label="Tienda Alpi, ir al inicio" className="shrink-0">
           <Logo />
         </Link>
 
-        <nav
-          aria-label="Principal"
-          className="flex min-w-0 flex-1 gap-6 overflow-x-auto text-[15px] font-medium"
-        >
+        <nav aria-label="Principal" className="hidden min-w-0 flex-1 gap-6 text-[15px] font-medium menu:flex">
           {ENLACES.map((enlace) => (
             <Link key={enlace.href} href={enlace.href} className="whitespace-nowrap py-2 hover:text-acento">
               {enlace.texto}
@@ -30,9 +28,10 @@ export function Encabezado() {
           ))}
         </nav>
 
-        <div className="shrink-0">
+        <div className="ml-auto shrink-0">
           <IndicadorPedido />
         </div>
+        <MenuCelular enlaces={ENLACES} />
       </div>
     </header>
   );
