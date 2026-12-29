@@ -107,3 +107,24 @@ test('la foto del banner también se achica', async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles(foto);
   expect((await envio).postDataBuffer()?.subarray(0, 500).toString('latin1')).toContain('filename="frente.jpg"');
 });
+
+test('si la foto se guardó pero se cortó la señal, reintentar no la duplica', async ({ page }) => {
+  const recibidas = await simularFotos(page, { fotosPrevias: 9, pierdeRespuesta: (numero) => numero === 1 });
+  const campo = await abrirFotos(page);
+  await campo.setInputFiles(crearFotoLiviana('mate.jpg'));
+  await expect(page.locator('#fotos').getByRole('alert')).toContainText('"mate.jpg"');
+
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByText('Foto subida.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fotos (10/10)' })).toBeVisible();
+  expect(recibidas[1].id).toBe(recibidas[0].id);
+});
+
+test('si la respuesta de otra foto muestra que la perdida se guardó, no la da por fallida', async ({ page }) => {
+  await simularFotos(page, { pierdeRespuesta: (numero) => numero === 1 });
+  const campo = await abrirFotos(page);
+  await campo.setInputFiles(['uno.jpg', 'dos.jpg'].map(crearFotoLiviana));
+  await expect(page.getByText('Subimos las 2 fotos.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fotos (2/10)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+});

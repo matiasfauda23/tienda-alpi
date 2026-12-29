@@ -37,21 +37,24 @@ export function calcularLugaresLibres(fotosActuales: number): number {
   return Math.max(0, MAXIMO_FOTOS - fotosActuales);
 }
 
-/** Foto que no se subió y por qué; "reintentable" si la misma foto puede andar en otro intento. */
-export type FotoFallida<A> = { archivo: A; motivo: string; reintentable: boolean };
+/** Foto elegida, con el id que tendrá en la tienda: al reintentar usa el mismo, y así la API no la repite. */
+export type FotoElegida<A> = { id: string; archivo: A };
 
-export type SeleccionDeFotos<A> = { aSubir: A[]; rechazadas: FotoFallida<A>[]; sobrantes: number };
+/** Foto que no se subió y por qué; "reintentable" si la misma foto puede andar en otro intento. */
+export type FotoFallida<A> = FotoElegida<A> & { motivo: string; reintentable: boolean };
+
+export type SeleccionDeFotos<A> = { aSubir: FotoElegida<A>[]; rechazadas: FotoFallida<A>[]; sobrantes: number };
 
 /** Separa las fotos elegidas en las que se suben, las que no sirven y cuántas no entran por el máximo. */
 export function repartirFotos<A extends { name: string; size: number }>(
-  elegidas: readonly A[],
+  elegidas: readonly FotoElegida<A>[],
   lugaresLibres: number,
 ): SeleccionDeFotos<A> {
-  const revisadas = elegidas.map((archivo) => ({ archivo, motivo: validarFoto(archivo) }));
-  const validas = revisadas.filter(({ motivo }) => motivo === null).map(({ archivo }) => archivo);
-  const rechazadas = revisadas.flatMap(({ archivo, motivo }) =>
-    motivo === null ? [] : [{ archivo, motivo, reintentable: false }],
-  );
+  const validas = elegidas.filter(({ archivo }) => validarFoto(archivo) === null);
+  const rechazadas = elegidas.flatMap((foto) => {
+    const motivo = validarFoto(foto.archivo);
+    return motivo === null ? [] : [{ ...foto, motivo, reintentable: false }];
+  });
   const aSubir = validas.slice(0, lugaresLibres);
   return { aSubir, rechazadas, sobrantes: validas.length - aSubir.length };
 }

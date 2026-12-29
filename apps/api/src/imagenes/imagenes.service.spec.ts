@@ -1,4 +1,4 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import type { ProductosService } from '../productos/productos.service';
 import type { AlmacenImagenes } from './almacen-imagenes';
 import type { ImagenesRepository } from './imagenes.repository';
@@ -6,6 +6,7 @@ import { ImagenesService, MAXIMO_IMAGENES_POR_PRODUCTO } from './imagenes.servic
 
 const ID_PRODUCTO = '22222222-2222-4222-8222-222222222222';
 const ID_IMAGEN = '44444444-4444-4444-8444-444444444444';
+const GUARDADA = { id: ID_IMAGEN, productoId: ID_PRODUCTO, publicId: 'tienda-alpi/primera', esPrincipal: true };
 const FOTO = { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]), size: 12, originalname: 'a.jpg', mimetype: 'image/jpeg' };
 const PRODUCTO = { id: ID_PRODUCTO };
 
@@ -43,7 +44,7 @@ describe('ImagenesService', () => {
   describe('agregar', () => {
     it('sube la primera foto como principal', async () => {
       const { servicio, repositorio, almacen } = crearServicio();
-      await servicio.agregar(ID_PRODUCTO, FOTO, 'Mate negro');
+      await servicio.agregar(ID_PRODUCTO, FOTO, { textoAlternativo: 'Mate negro' });
 
       expect(almacen.subir).toHaveBeenCalledWith(FOTO.buffer, `tienda-alpi/productos/${ID_PRODUCTO}`);
       expect(repositorio.crear).toHaveBeenCalledWith(
@@ -66,6 +67,39 @@ describe('ImagenesService', () => {
       repositorio.crear.mockRejectedValue(new Error('base caída'));
       await expect(servicio.agregar(ID_PRODUCTO, FOTO)).rejects.toThrow('base caída');
       expect(almacen.eliminar).toHaveBeenCalledWith('tienda-alpi/x');
+    });
+  });
+
+  describe('agregar con el id que genera el panel', () => {
+    it('guarda la foto con ese id', async () => {
+      const { servicio, repositorio } = crearServicio();
+      await servicio.agregar(ID_PRODUCTO, FOTO, { id: ID_IMAGEN });
+      expect(repositorio.crear).toHaveBeenCalledWith(expect.objectContaining({ id: ID_IMAGEN }));
+    });
+
+    it('si ya se había guardado, devuelve el producto sin subir otra, aunque esté en el máximo', async () => {
+      const { servicio, repositorio, almacen } = crearServicio();
+      repositorio.buscar.mockResolvedValue(GUARDADA);
+      repositorio.contar.mockResolvedValue(MAXIMO_IMAGENES_POR_PRODUCTO);
+      await expect(servicio.agregar(ID_PRODUCTO, FOTO, { id: ID_IMAGEN })).resolves.toBe(PRODUCTO);
+      expect(almacen.subir).not.toHaveBeenCalled();
+      expect(repositorio.crear).not.toHaveBeenCalled();
+    });
+
+    it('si dos intentos llegan a la vez, queda una y se borra la copia de Cloudinary', async () => {
+      const { servicio, repositorio, almacen } = crearServicio();
+      repositorio.buscar.mockResolvedValueOnce(null).mockResolvedValueOnce(GUARDADA);
+      repositorio.crear.mockRejectedValue(new Error('id repetido'));
+      await expect(servicio.agregar(ID_PRODUCTO, FOTO, { id: ID_IMAGEN })).resolves.toBe(PRODUCTO);
+      expect(almacen.eliminar).toHaveBeenCalledTimes(1);
+      expect(almacen.eliminar).toHaveBeenCalledWith('tienda-alpi/x');
+    });
+
+    it('rechaza un id que ya es de una foto de otro producto', async () => {
+      const { servicio, repositorio, almacen } = crearServicio();
+      repositorio.buscar.mockResolvedValue({ ...GUARDADA, productoId: 'otro' });
+      await expect(servicio.agregar(ID_PRODUCTO, FOTO, { id: ID_IMAGEN })).rejects.toThrow(ConflictException);
+      expect(almacen.subir).not.toHaveBeenCalled();
     });
   });
 

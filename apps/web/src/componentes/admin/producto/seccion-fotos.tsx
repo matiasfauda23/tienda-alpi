@@ -15,8 +15,10 @@ import {
   MAXIMO_FOTOS,
   prepararFoto,
   repartirFotos,
+  type FotoElegida,
   type FotoFallida,
 } from '@/lib/admin/fotos-admin';
+import { crearIdUnico } from '@/lib/admin/id-unico';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 
@@ -156,8 +158,8 @@ function ResumenSubida({ resumen: { subidas, fallidas, sobrantes }, alReintentar
       {avisoSobrantes && <p className="text-texto-suave">{avisoSobrantes}</p>}
       {fallidas.length > 0 && (
         <ul role="alert" className="flex w-full flex-col gap-2 text-oferta">
-          {fallidas.map(({ archivo, motivo }, indice) => (
-            <li key={indice} className="break-words">
+          {fallidas.map(({ id, archivo, motivo }) => (
+            <li key={id} className="break-words">
               {motivo.includes(archivo.name) ? motivo : `"${archivo.name}": ${motivo}`}
             </li>
           ))}
@@ -183,11 +185,12 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
   const ids = imagenes.map((imagen) => imagen.id);
   const lugaresLibres = calcularLugaresLibres(imagenes.length);
   const subiendo = progreso !== null;
-  const reintentables = resumen?.fallidas.filter((fallida) => fallida.reintentable).map(({ archivo }) => archivo) ?? [];
+  const reintentables = resumen?.fallidas.filter((fallida) => fallida.reintentable) ?? [];
 
   /** Sube una foto y agrega el resultado al producto. */
-  async function subirFoto(archivo: File) {
+  async function subirFoto({ id, archivo }: FotoElegida<File>) {
     const formulario = new FormData();
+    formulario.append('id', id);
     formulario.append('archivo', archivo);
     formulario.append('textoAlternativo', producto.nombre.slice(0, 160));
     const resultado = await ejecutar(() =>
@@ -198,32 +201,38 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
   }
 
   /** Achica y sube las fotos de a una; si una falla, sigue con las demás. Si venció la sesión se detiene (el panel lleva al login). */
-  async function subirFotos(elegidas: File[]) {
+  async function subirFotos(elegidas: FotoElegida<File>[]) {
     const { aSubir, rechazadas, sobrantes } = repartirFotos(elegidas, lugaresLibres);
     const fallidas = [...rechazadas];
+    let guardadas = ids;
     setResumen(null);
-    for (const [indice, archivo] of aSubir.entries()) {
+    for (const [indice, foto] of aSubir.entries()) {
       setProgreso(`Subiendo ${indice + 1} de ${aSubir.length}…`);
-      const preparada = await prepararFoto(archivo);
+      const preparada = await prepararFoto(foto.archivo);
       if (!preparada.lista) {
-        fallidas.push({ archivo, motivo: preparada.motivo, reintentable: false });
+        fallidas.push({ ...foto, motivo: preparada.motivo, reintentable: false });
         continue;
       }
-      const resultado = await subirFoto(preparada.archivo);
-      if (resultado.ok) continue;
+      const resultado = await subirFoto({ id: foto.id, archivo: preparada.archivo });
+      if (resultado.ok) {
+        guardadas = obtenerImagenesEnOrden(resultado.valor).map((imagen) => imagen.id);
+        continue;
+      }
       if (resultado.error instanceof ErrorDeSesion) {
         setProgreso(null);
         return;
       }
-      fallidas.push({ archivo, motivo: describirError(resultado.error), reintentable: true });
+      fallidas.push({ ...foto, motivo: describirError(resultado.error), reintentable: true });
     }
     setProgreso(null);
-    setResumen({ subidas: aSubir.length + rechazadas.length - fallidas.length, fallidas, sobrantes });
+    // Si se perdió la respuesta de una foto pero la API la guardó, aparece en el producto: no es una falla
+    const pendientes = fallidas.filter(({ id }) => !guardadas.includes(id));
+    setResumen({ subidas: aSubir.length + rechazadas.length - pendientes.length, fallidas: pendientes, sobrantes });
   }
 
   /** Toma las fotos elegidas y limpia el campo, para que se puedan volver a elegir las mismas. */
   function alElegirFotos(evento: ChangeEvent<HTMLInputElement>) {
-    const elegidas = Array.from(evento.target.files ?? []);
+    const elegidas = Array.from(evento.target.files ?? [], (archivo) => ({ id: crearIdUnico(), archivo }));
     setClaveInput((actual) => actual + 1);
     if (elegidas.length > 0) void subirFotos(elegidas);
   }

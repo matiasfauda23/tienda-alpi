@@ -48,13 +48,13 @@ describe('calcularLugaresLibres', () => {
 });
 
 describe('repartirFotos', () => {
-  const foto = (name: string) => ({ name, size: 1000 });
+  const foto = (name: string) => ({ id: `id-${name}`, archivo: { name, size: 1000 } });
 
   it('una foto que no sirve no frena a las demás ni ocupa un lugar', () => {
     const reparto = repartirFotos([foto('a.jpg'), foto('precios.pdf'), foto('b.jpg')], 2);
-    expect(reparto.aSubir.map(({ name }) => name)).toEqual(['a.jpg', 'b.jpg']);
+    expect(reparto.aSubir).toEqual([foto('a.jpg'), foto('b.jpg')]);
     expect(reparto.rechazadas).toEqual([
-      { archivo: foto('precios.pdf'), motivo: expect.stringContaining('precios.pdf'), reintentable: false },
+      { ...foto('precios.pdf'), motivo: expect.stringContaining('precios.pdf'), reintentable: false },
     ]);
     expect(reparto.sobrantes).toBe(0);
   });

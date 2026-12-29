@@ -32,7 +32,7 @@ const OPCIONES_SUBIDA = { limits: { fileSize: TAMANIO_MAXIMO_IMAGEN, files: 1 } 
 export class ImagenesAdminController {
   constructor(private readonly imagenesService: ImagenesService) {}
 
-  /** POST /api/admin/productos/:productoId/imagenes → sube una foto (campo "archivo"). */
+  /** POST /api/admin/productos/:productoId/imagenes → sube una foto (campo "archivo"). Con un "id" ya guardado no la repite. */
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('archivo', OPCIONES_SUBIDA))
@@ -41,7 +41,7 @@ export class ImagenesAdminController {
     @UploadedFile() archivo: ArchivoImagen | undefined,
     @Body() dto: SubirImagenDto,
   ): Promise<ProductoDetalle> {
-    return this.imagenesService.agregar(productoId, archivo, dto.textoAlternativo);
+    return this.imagenesService.agregar(productoId, archivo, dto);
   }
 
   /** PUT /api/admin/productos/:productoId/imagenes/orden → reordena todas las fotos. */

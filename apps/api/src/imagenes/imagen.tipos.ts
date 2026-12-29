@@ -14,6 +14,7 @@ export type ImagenSubida = { url: string; publicId: string };
 
 /** Datos para guardar una imagen nueva en la base. */
 export type DatosNuevaImagen = ImagenSubida & {
+  id?: string;
   productoId: string;
   textoAlternativo: string;
   orden: number;

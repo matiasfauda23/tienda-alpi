@@ -6,19 +6,27 @@ const MINIATURA = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="3
 const RUTA_PRODUCTO = /\/api\/admin\/productos\/[^/]+$/;
 const RUTA_IMAGENES = /\/api\/admin\/productos\/[^/]+\/imagenes$/;
 
-export type SubidaRecibida = { nombre: string; tipo: string; contenido: Buffer };
-type Opciones = { fotosPrevias?: number; falla?: (numeroDePedido: number) => boolean };
+export type SubidaRecibida = { id: string; nombre: string; tipo: string; contenido: Buffer };
+type Opciones = {
+  fotosPrevias?: number;
+  falla?: (numeroDePedido: number) => boolean;
+  /** Pedidos en los que la foto se guarda pero la respuesta no llega, como al cortarse la señal. */
+  pierdeRespuesta?: (numeroDePedido: number) => boolean;
+};
 
-/** Lee del formulario enviado el nombre, el tipo y los bytes de la foto. */
+/** Lee del formulario enviado el id, el nombre, el tipo y los bytes de la foto. */
 function leerSubida(pedido: Route): SubidaRecibida {
   const cuerpo = pedido.request().postDataBuffer() ?? Buffer.alloc(0);
-  const inicio = cuerpo.subarray(0, 1000).toString('latin1');
-  const separador = inicio.slice(0, inicio.indexOf('\r\n'));
-  const desde = inicio.indexOf('\r\n\r\n') + 4;
+  const separador = cuerpo.subarray(0, cuerpo.indexOf('\r\n'));
+  // La foto es la única parte del formulario que tiene "filename"
+  const parte = Math.max(0, cuerpo.indexOf('filename="'));
+  const desde = cuerpo.indexOf('\r\n\r\n', parte) + 4;
+  const encabezado = cuerpo.subarray(parte, desde).toString('latin1');
   return {
-    nombre: inicio.match(/filename="([^"]+)"/)?.[1] ?? '',
-    tipo: inicio.match(/Content-Type: ([^\r\n]+)/)?.[1] ?? '',
-    contenido: cuerpo.subarray(desde, cuerpo.indexOf(`\r\n${separador}`, desde, 'latin1')),
+    id: cuerpo.subarray(0, parte).toString('latin1').match(/name="id"\r\n\r\n([^\r\n]+)/)?.[1] ?? '',
+    nombre: encabezado.match(/filename="([^"]+)"/)?.[1] ?? '',
+    tipo: encabezado.match(/Content-Type: ([^\r\n]+)/)?.[1] ?? '',
+    contenido: cuerpo.subarray(desde, cuerpo.indexOf(Buffer.concat([Buffer.from('\r\n'), separador]), desde)),
   };
 }
 
@@ -26,16 +34,16 @@ function leerSubida(pedido: Route): SubidaRecibida {
  * Hace de API de fotos: en las pruebas no hay Cloudinary. Guarda en memoria las fotos del producto que está abierto
  * y devuelve la lista de lo que se subió, incluidos los intentos que fallaron.
  */
-export async function simularFotos(page: Page, { fotosPrevias = 0, falla = () => false }: Opciones = {}) {
+export async function simularFotos(page: Page, { fotosPrevias = 0, falla = () => false, pierdeRespuesta = () => false }: Opciones = {}) {
   const recibidas: SubidaRecibida[] = [];
   let producto: Record<string, unknown> = {};
-  let cantidad = fotosPrevias;
+  const ids = Array.from({ length: fotosPrevias }, (_, indice) => `foto-${indice}`);
 
   /** Arma el producto con las fotos que lleva subidas. */
   const conFotos = () => ({
     ...producto,
-    imagenes: Array.from({ length: cantidad }, (_, orden) => ({
-      id: `foto-${orden}`,
+    imagenes: ids.map((id, orden) => ({
+      id,
       url: `https://res.cloudinary.com/pruebas/image/upload/v1/foto-${orden}.jpg`,
       textoAlternativo: '',
       esPrincipal: orden === 0,
@@ -53,11 +61,15 @@ export async function simularFotos(page: Page, { fotosPrevias = 0, falla = () =>
     return pedido.fulfill({ response: respuesta, json: conFotos() });
   });
   await page.route(RUTA_IMAGENES, async (pedido) => {
-    recibidas.push(leerSubida(pedido));
+    const subida = leerSubida(pedido);
+    recibidas.push(subida);
     if (falla(recibidas.length)) {
       return pedido.fulfill({ status: 503, headers: CABECERAS, json: { message: 'No se pudo guardar la foto.' } });
     }
-    cantidad += 1;
+    // Igual que la API: un id repetido es la misma foto
+    const id = subida.id || `sin-id-${recibidas.length}`;
+    if (!ids.includes(id)) ids.push(id);
+    if (pierdeRespuesta(recibidas.length)) return pedido.abort();
     return pedido.fulfill({ status: 201, headers: CABECERAS, json: conFotos() });
   });
   return recibidas;
