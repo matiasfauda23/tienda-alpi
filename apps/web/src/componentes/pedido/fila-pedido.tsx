@@ -44,7 +44,7 @@ export function FilaPedido({ linea, alCambiarCantidad, alQuitar }: Props) {
         <button
           type="button"
           onClick={alQuitar}
-          className="ml-auto text-sm text-texto-suave underline hover:text-oferta sm:ml-0"
+          className="ml-auto text-sm text-texto-suave underline hover:text-oferta sm:ml-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           Quitar
         </button>

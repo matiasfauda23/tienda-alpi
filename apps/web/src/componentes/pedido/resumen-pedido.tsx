@@ -86,7 +86,7 @@ export function ResumenDelPedido({ resumen, puedeEnviar, enviando, error, alEnvi
         No se cobra nada en la web. Te confirmamos stock, envío y pago (efectivo o transferencia) por
         WhatsApp.
       </p>
-      <button type="button" onClick={alVaciar} className="text-sm text-texto-suave underline hover:text-oferta">
+      <button type="button" onClick={alVaciar} className="text-sm text-texto-suave underline hover:text-oferta pointer-coarse:min-h-11">
         Vaciar pedido
       </button>
     </aside>
