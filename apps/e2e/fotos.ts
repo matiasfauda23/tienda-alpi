@@ -6,17 +6,19 @@ const MINIATURA = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="3
 const RUTA_PRODUCTO = /\/api\/admin\/productos\/[^/]+$/;
 const RUTA_IMAGENES = /\/api\/admin\/productos\/[^/]+\/imagenes$/;
 
-export type SubidaRecibida = { nombre: string; tipo: string; peso: number };
+export type SubidaRecibida = { nombre: string; tipo: string; contenido: Buffer };
 type Opciones = { fotosPrevias?: number; falla?: (numeroDePedido: number) => boolean };
 
-/** Lee del formulario enviado el nombre, el tipo y el peso aproximado de la foto. */
+/** Lee del formulario enviado el nombre, el tipo y los bytes de la foto. */
 function leerSubida(pedido: Route): SubidaRecibida {
   const cuerpo = pedido.request().postDataBuffer() ?? Buffer.alloc(0);
   const inicio = cuerpo.subarray(0, 1000).toString('latin1');
+  const separador = inicio.slice(0, inicio.indexOf('\r\n'));
+  const desde = inicio.indexOf('\r\n\r\n') + 4;
   return {
     nombre: inicio.match(/filename="([^"]+)"/)?.[1] ?? '',
     tipo: inicio.match(/Content-Type: ([^\r\n]+)/)?.[1] ?? '',
-    peso: cuerpo.length,
+    contenido: cuerpo.subarray(desde, cuerpo.indexOf(`\r\n${separador}`, desde, 'latin1')),
   };
 }
 
@@ -64,4 +66,40 @@ export async function simularFotos(page: Page, { fotosPrevias = 0, falla = () =>
 /** Arma un JPG chico de mentira, con los primeros bytes de uno verdadero. */
 export function crearFotoLiviana(nombre: string) {
   return { name: nombre, mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]) };
+}
+
+type FotoDibujada = { nombre: string; tipo: 'image/jpeg' | 'image/png'; ancho: number; alto: number; ruido?: boolean };
+
+/** Dibuja en el navegador una foto de verdad; con "ruido" pesa mucho, como las de una cámara buena. */
+export async function dibujarFoto(page: Page, { nombre, tipo, ancho, alto, ruido = false }: FotoDibujada) {
+  const base64 = await page.evaluate(
+    async (datos) => {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = datos.ancho;
+      lienzo.height = datos.alto;
+      const pincel = lienzo.getContext('2d')!;
+      if (datos.ruido) {
+        const pixeles = pincel.createImageData(datos.ancho, datos.alto);
+        for (let i = 0; i < pixeles.data.length; i += 1) pixeles.data[i] = i % 4 === 3 ? 255 : Math.random() * 255;
+        pincel.putImageData(pixeles, 0, 0);
+      } else {
+        pincel.fillRect(0, 0, datos.ancho / 2, datos.alto / 2);
+      }
+      return lienzo.toDataURL(datos.tipo, 1).split(',')[1];
+    },
+    { ancho, alto, tipo, ruido },
+  );
+  return { name: nombre, mimeType: tipo, buffer: Buffer.from(base64, 'base64') };
+}
+
+/** Lee el ancho y el alto de un JPG recorriendo sus bloques. */
+export function leerMedidasJpg(contenido: Buffer): { ancho: number; alto: number } {
+  let posicion = 2;
+  while (posicion < contenido.length) {
+    const marca = contenido[posicion + 1];
+    const esMedidas = marca >= 0xc0 && marca <= 0xc3;
+    if (esMedidas) return { alto: contenido.readUInt16BE(posicion + 5), ancho: contenido.readUInt16BE(posicion + 7) };
+    posicion += 2 + contenido.readUInt16BE(posicion + 2);
+  }
+  throw new Error('No es un JPG con medidas.');
 }

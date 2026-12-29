@@ -13,6 +13,7 @@ import {
   describirSobrantes,
   describirSubida,
   MAXIMO_FOTOS,
+  prepararFoto,
   repartirFotos,
   type FotoFallida,
 } from '@/lib/admin/fotos-admin';
@@ -196,14 +197,19 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
     return resultado;
   }
 
-  /** Sube las fotos de a una; si una falla, sigue con las demás. Si venció la sesión se detiene (el panel lleva al login). */
+  /** Achica y sube las fotos de a una; si una falla, sigue con las demás. Si venció la sesión se detiene (el panel lleva al login). */
   async function subirFotos(elegidas: File[]) {
     const { aSubir, rechazadas, sobrantes } = repartirFotos(elegidas, lugaresLibres);
     const fallidas = [...rechazadas];
     setResumen(null);
     for (const [indice, archivo] of aSubir.entries()) {
       setProgreso(`Subiendo ${indice + 1} de ${aSubir.length}…`);
-      const resultado = await subirFoto(archivo);
+      const preparada = await prepararFoto(archivo);
+      if (!preparada.lista) {
+        fallidas.push({ archivo, motivo: preparada.motivo, reintentable: false });
+        continue;
+      }
+      const resultado = await subirFoto(preparada.archivo);
       if (resultado.ok) continue;
       if (resultado.error instanceof ErrorDeSesion) {
         setProgreso(null);
@@ -266,7 +272,7 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
       ) : (
         <p className="text-sm text-texto-suave">Llegaste al máximo de {MAXIMO_FOTOS} fotos.</p>
       )}
-      <p className="mt-2 text-xs text-texto-suave">JPG, PNG, WebP o HEIC, hasta 10 MB cada una.</p>
+      <p className="mt-2 text-xs text-texto-suave">JPG, PNG, WebP o HEIC. Las fotos grandes se achican solas antes de subir.</p>
       {resumen && (
         <ResumenSubida
           resumen={resumen}

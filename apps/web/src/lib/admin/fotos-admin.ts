@@ -1,16 +1,35 @@
+import { achicarFoto, esHeic } from './achicar-foto';
+
 export const TAMANIO_MAXIMO_FOTO = 10 * 1024 * 1024;
 export const MAXIMO_FOTOS = 10;
 const EXTENSIONES_ACEPTADAS = ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.heic', '.heif'];
 
-/** Revisa la foto antes de subirla (la API la vuelve a revisar, incluido su contenido real). */
+/** Revisa que el archivo elegido sea una foto (la API lo vuelve a revisar, incluido su contenido real). */
 export function validarFoto(archivo: { name: string; size: number }): string | null {
   const nombre = archivo.name.toLowerCase();
   if (!EXTENSIONES_ACEPTADAS.some((extension) => nombre.endsWith(extension))) {
     return `"${archivo.name}" no es una foto (JPG, PNG, WebP, AVIF o HEIC).`;
   }
   if (archivo.size === 0) return `"${archivo.name}" está vacío.`;
-  if (archivo.size > TAMANIO_MAXIMO_FOTO) return `"${archivo.name}" supera los 10 MB.`;
   return null;
+}
+
+/** Explica qué hacer con una foto que ni achicada entra en el límite. */
+export function describirFotoPesada({ name, size }: { name: string; size: number }): string {
+  const problema = `"${name}" es muy pesada (${Math.ceil(size / 1024 / 1024)} MB) y no pudimos achicarla.`;
+  return esHeic(name)
+    ? `${problema} Si usás iPhone, en Ajustes → Cámara → Formatos elegí "Más compatible" y volvé a sacar la foto.`
+    : `${problema} Probá con otra foto.`;
+}
+
+export type FotoPreparada = { lista: true; archivo: File } | { lista: false; motivo: string };
+
+/** Deja la foto lista para subir: la achica si hace falta y recién después controla el peso. */
+export async function prepararFoto(original: File): Promise<FotoPreparada> {
+  const archivo = await achicarFoto(original);
+  return archivo.size > TAMANIO_MAXIMO_FOTO
+    ? { lista: false, motivo: describirFotoPesada(archivo) }
+    : { lista: true, archivo };
 }
 
 /** Calcula cuántas fotos más se pueden subir a un producto. */

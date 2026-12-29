@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calcularLugaresLibres, describirSobrantes, describirSubida, repartirFotos, validarFoto } from './fotos-admin';
+import {
+  calcularLugaresLibres,
+  describirFotoPesada,
+  describirSobrantes,
+  describirSubida,
+  repartirFotos,
+  validarFoto,
+} from './fotos-admin';
 
 describe('validarFoto', () => {
   it('acepta fotos de celular y de compu, sin importar mayúsculas', () => {
@@ -7,11 +14,28 @@ describe('validarFoto', () => {
     expect(validarFoto({ name: 'IMG_0001.HEIC', size: 2_000_000 })).toBeNull();
   });
 
-  it('rechaza otros formatos, vacíos y archivos grandes', () => {
+  it('rechaza otros formatos y vacíos', () => {
     expect(validarFoto({ name: 'logo.svg', size: 1000 })).toContain('no es una foto');
     expect(validarFoto({ name: 'precios.pdf', size: 1000 })).toContain('no es una foto');
     expect(validarFoto({ name: 'foto.jpg', size: 0 })).toContain('vacío');
-    expect(validarFoto({ name: 'foto.jpg', size: 11 * 1024 * 1024 })).toContain('10 MB');
+  });
+
+  it('no rechaza por el peso: primero se intenta achicar', () => {
+    expect(validarFoto({ name: 'foto.jpg', size: 14 * 1024 * 1024 })).toBeNull();
+  });
+});
+
+describe('describirFotoPesada', () => {
+  it('en una foto de iPhone dice qué cambiar en los ajustes', () => {
+    expect(describirFotoPesada({ name: 'IMG_1234.heic', size: 14 * 1024 * 1024 })).toBe(
+      '"IMG_1234.heic" es muy pesada (14 MB) y no pudimos achicarla. Si usás iPhone, en Ajustes → Cámara → Formatos elegí "Más compatible" y volvé a sacar la foto.',
+    );
+  });
+
+  it('en las demás sugiere otra foto, y nunca muestra el mismo número que el límite', () => {
+    expect(describirFotoPesada({ name: 'foto.jpg', size: 10.2 * 1024 * 1024 })).toBe(
+      '"foto.jpg" es muy pesada (11 MB) y no pudimos achicarla. Probá con otra foto.',
+    );
   });
 });
 
