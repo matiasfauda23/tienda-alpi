@@ -3,11 +3,19 @@
 import { useState, type ChangeEvent } from 'react';
 import type { ImagenProducto, Producto } from '@/lib/api/tipos';
 import { armarUrlImagen, obtenerImagenesEnOrden } from '@/lib/imagenes';
-import { pedirAdmin } from '@/lib/admin/cliente-admin';
 import { moverElemento } from '@/lib/admin/contenido-admin';
 import { useAvisoCambios } from '@/lib/admin/cambios-sin-guardar';
 import { useAccionAdmin } from '@/lib/admin/datos';
-import { calcularLugaresLibres, MAXIMO_FOTOS, validarFoto } from '@/lib/admin/fotos-admin';
+import { ErrorDeSesion, pedirAdmin } from '@/lib/admin/cliente-admin';
+import { describirError } from '@/lib/admin/errores';
+import {
+  calcularLugaresLibres,
+  describirSobrantes,
+  describirSubida,
+  MAXIMO_FOTOS,
+  repartirFotos,
+  type FotoFallida,
+} from '@/lib/admin/fotos-admin';
 import { AvisoError, ESTILOS_ADMIN } from '../comunes';
 import { ESTILO_TARJETA } from './campo';
 
@@ -130,47 +138,88 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
   );
 }
 
+type Resumen = { subidas: number; fallidas: FotoFallida<File>[]; sobrantes: number };
+type PropsResumen = { resumen: Resumen; alReintentar?: () => void };
+
+/** Cuenta cómo terminó la subida: cuántas entraron, cuáles fallaron y por qué, con un botón para reintentar. */
+function ResumenSubida({ resumen: { subidas, fallidas, sobrantes }, alReintentar }: PropsResumen) {
+  const total = subidas + fallidas.length;
+  const avisoSobrantes = describirSobrantes(sobrantes);
+  return (
+    <div className="mt-3 flex flex-col items-start gap-2 text-sm">
+      {total > 0 && (
+        <p role="status" className="font-semibold text-texto">
+          {describirSubida(subidas, total)}
+        </p>
+      )}
+      {avisoSobrantes && <p className="text-texto-suave">{avisoSobrantes}</p>}
+      {fallidas.length > 0 && (
+        <ul role="alert" className="flex w-full flex-col gap-2 text-oferta">
+          {fallidas.map(({ archivo, motivo }, indice) => (
+            <li key={indice} className="break-words">
+              {motivo.includes(archivo.name) ? motivo : `"${archivo.name}": ${motivo}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {alReintentar && (
+        <button type="button" onClick={alReintentar} className={ESTILOS_ADMIN.botonSecundario}>
+          Reintentar
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Sección de fotos del editor: subir varias, ordenar, elegir la principal y borrar. */
 export function SeccionFotos({ producto, alCambiar }: Props) {
-  const { ejecutar, enCurso, error } = useAccionAdmin();
+  const { ejecutar } = useAccionAdmin();
   const [progreso, setProgreso] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [resumen, setResumen] = useState<Resumen | null>(null);
   const [claveInput, setClaveInput] = useState(0);
 
   const imagenes = obtenerImagenesEnOrden(producto);
   const ids = imagenes.map((imagen) => imagen.id);
   const lugaresLibres = calcularLugaresLibres(imagenes.length);
+  const subiendo = progreso !== null;
+  const reintentables = resumen?.fallidas.filter((fallida) => fallida.reintentable).map(({ archivo }) => archivo) ?? [];
 
-  /** Valida las fotos elegidas y las sube de a una, mostrando el progreso. */
-  async function alElegirFotos(evento: ChangeEvent<HTMLInputElement>) {
-    const elegidas = Array.from(evento.target.files ?? []);
-    setClaveInput((actual) => actual + 1);
-    if (elegidas.length === 0) return;
-
-    const problema = elegidas.map(validarFoto).find((mensaje) => mensaje !== null);
-    if (problema) {
-      setAviso(problema);
-      return;
-    }
-    const aSubir = elegidas.slice(0, lugaresLibres);
-    setAviso(
-      aSubir.length < elegidas.length
-        ? `Solo se subirán ${aSubir.length}: un producto puede tener hasta ${MAXIMO_FOTOS} fotos.`
-        : null,
+  /** Sube una foto y agrega el resultado al producto. */
+  async function subirFoto(archivo: File) {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    formulario.append('textoAlternativo', producto.nombre.slice(0, 160));
+    const resultado = await ejecutar(() =>
+      pedirAdmin<Producto>(`/admin/productos/${producto.id}/imagenes`, { metodo: 'POST', cuerpo: formulario }),
     );
+    if (resultado.ok) alCambiar(resultado.valor);
+    return resultado;
+  }
 
+  /** Sube las fotos de a una; si una falla, sigue con las demás. Si venció la sesión se detiene (el panel lleva al login). */
+  async function subirFotos(elegidas: File[]) {
+    const { aSubir, rechazadas, sobrantes } = repartirFotos(elegidas, lugaresLibres);
+    const fallidas = [...rechazadas];
+    setResumen(null);
     for (const [indice, archivo] of aSubir.entries()) {
       setProgreso(`Subiendo ${indice + 1} de ${aSubir.length}…`);
-      const formulario = new FormData();
-      formulario.append('archivo', archivo);
-      formulario.append('textoAlternativo', producto.nombre.slice(0, 160));
-      const resultado = await ejecutar(() =>
-        pedirAdmin<Producto>(`/admin/productos/${producto.id}/imagenes`, { metodo: 'POST', cuerpo: formulario }),
-      );
-      if (!resultado.ok) break;
-      alCambiar(resultado.valor);
+      const resultado = await subirFoto(archivo);
+      if (resultado.ok) continue;
+      if (resultado.error instanceof ErrorDeSesion) {
+        setProgreso(null);
+        return;
+      }
+      fallidas.push({ archivo, motivo: describirError(resultado.error), reintentable: true });
     }
     setProgreso(null);
+    setResumen({ subidas: aSubir.length + rechazadas.length - fallidas.length, fallidas, sobrantes });
+  }
+
+  /** Toma las fotos elegidas y limpia el campo, para que se puedan volver a elegir las mismas. */
+  function alElegirFotos(evento: ChangeEvent<HTMLInputElement>) {
+    const elegidas = Array.from(evento.target.files ?? []);
+    setClaveInput((actual) => actual + 1);
+    if (elegidas.length > 0) void subirFotos(elegidas);
   }
 
   return (
@@ -202,14 +251,14 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
       )}
 
       {lugaresLibres > 0 ? (
-        <label className={`cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${enCurso ? 'opacity-50' : ''}`}>
+        <label className={`cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${subiendo ? 'opacity-50' : ''}`}>
           {progreso ?? '+ Subir fotos'}
           <input
             key={claveInput}
             type="file"
             multiple
             accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif"
-            disabled={enCurso}
+            disabled={subiendo}
             onChange={alElegirFotos}
             className="sr-only"
           />
@@ -218,7 +267,14 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
         <p className="text-sm text-texto-suave">Llegaste al máximo de {MAXIMO_FOTOS} fotos.</p>
       )}
       <p className="mt-2 text-xs text-texto-suave">JPG, PNG, WebP o HEIC, hasta 10 MB cada una.</p>
-      <AvisoError mensaje={aviso ?? error} />
+      {resumen && (
+        <ResumenSubida
+          resumen={resumen}
+          alReintentar={
+            reintentables.length > 0 && lugaresLibres > 0 ? () => void subirFotos(reintentables) : undefined
+          }
+        />
+      )}
     </section>
   );
 }

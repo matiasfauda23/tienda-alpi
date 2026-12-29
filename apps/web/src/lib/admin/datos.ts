@@ -10,7 +10,7 @@ export type EstadoCarga<T> =
   | { estado: 'listo'; datos: T }
   | { estado: 'error'; mensaje: string };
 
-export type ResultadoAccion<R> = { ok: true; valor: R } | { ok: false };
+export type ResultadoAccion<R> = { ok: true; valor: R } | { ok: false; error: unknown };
 
 /** Carga datos del panel; si la sesión venció, lleva al login. */
 export function useDatosAdmin<T>(ruta: string) {
@@ -62,7 +62,7 @@ export function useAccionAdmin() {
     } catch (errorDeAccion) {
       if (errorDeAccion instanceof ErrorDeSesion) marcarVencida();
       else setError(describirErrorDeAccion(errorDeAccion));
-      return { ok: false };
+      return { ok: false, error: errorDeAccion };
     } finally {
       setEnCurso(false);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularLugaresLibres, validarFoto } from './fotos-admin';
+import { calcularLugaresLibres, describirSobrantes, describirSubida, repartirFotos, validarFoto } from './fotos-admin';
 
 describe('validarFoto', () => {
   it('acepta fotos de celular y de compu, sin importar mayúsculas', () => {
@@ -20,5 +20,38 @@ describe('calcularLugaresLibres', () => {
     expect(calcularLugaresLibres(3)).toBe(7);
     expect(calcularLugaresLibres(10)).toBe(0);
     expect(calcularLugaresLibres(12)).toBe(0);
+  });
+});
+
+describe('repartirFotos', () => {
+  const foto = (name: string) => ({ name, size: 1000 });
+
+  it('una foto que no sirve no frena a las demás ni ocupa un lugar', () => {
+    const reparto = repartirFotos([foto('a.jpg'), foto('precios.pdf'), foto('b.jpg')], 2);
+    expect(reparto.aSubir.map(({ name }) => name)).toEqual(['a.jpg', 'b.jpg']);
+    expect(reparto.rechazadas).toEqual([
+      { archivo: foto('precios.pdf'), motivo: expect.stringContaining('precios.pdf'), reintentable: false },
+    ]);
+    expect(reparto.sobrantes).toBe(0);
+  });
+
+  it('cuenta las que no entran por el máximo', () => {
+    expect(repartirFotos([foto('a.jpg'), foto('b.jpg'), foto('c.jpg')], 1).sobrantes).toBe(2);
+  });
+});
+
+describe('mensajes de la subida', () => {
+  it('dice cuántas subieron', () => {
+    expect(describirSubida(1, 1)).toBe('Foto subida.');
+    expect(describirSubida(3, 3)).toBe('Subimos las 3 fotos.');
+    expect(describirSubida(4, 5)).toBe('Subimos 4 de 5 fotos.');
+    expect(describirSubida(0, 1)).toBe('No pudimos subir la foto.');
+    expect(describirSubida(0, 2)).toBe('No pudimos subir ninguna foto.');
+  });
+
+  it('avisa cuántas quedaron afuera por el máximo', () => {
+    expect(describirSobrantes(0)).toBeNull();
+    expect(describirSobrantes(1)).toBe('Quedó 1 foto afuera: un producto puede tener hasta 10.');
+    expect(describirSobrantes(2)).toBe('Quedaron 2 fotos afuera: un producto puede tener hasta 10.');
   });
 });
