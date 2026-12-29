@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Nuevo producto' };
 export default function PaginaNuevoProducto() {
   return (
     <>
-      <EnlacePanel href="/admin/productos" className="text-sm text-texto-suave hover:text-texto">
+      <EnlacePanel href="/admin/productos" className="inline-flex min-h-11 items-center text-sm text-texto-suave hover:text-texto">
         ← Productos
       </EnlacePanel>
       <h1 className="mb-6 mt-2 font-titulos text-3xl text-texto">Nuevo producto</h1>

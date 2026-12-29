@@ -44,7 +44,7 @@ export function EditorContenido() {
           <a
             key={seccion.id}
             href={`#${seccion.id}`}
-            className="rounded-full border border-borde bg-superficie px-3 py-1 hover:border-acento"
+            className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 hover:border-acento"
           >
             {seccion.titulo}
           </a>

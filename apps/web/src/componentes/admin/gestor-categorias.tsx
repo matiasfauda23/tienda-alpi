@@ -70,12 +70,12 @@ function FilaCategoria({ categoria, alGuardar, alEliminar }: PropsFila) {
             className={ESTILOS_ADMIN.campo}
           />
         </label>
-        <label className="flex items-center gap-2 pb-2 text-sm text-texto">
+        <label className="flex min-h-11 items-center gap-3 text-sm text-texto">
           <input
             type="checkbox"
             checked={borrador.activa}
             onChange={(evento) => setBorrador({ ...borrador, activa: evento.target.checked })}
-            className="size-4 accent-acento"
+            className={ESTILOS_ADMIN.casilla}
           />
           Visible
         </label>
@@ -87,7 +87,7 @@ function FilaCategoria({ categoria, alGuardar, alEliminar }: PropsFila) {
         >
           Guardar
         </button>
-        <button type="button" onClick={eliminar} disabled={enCurso} className={`pb-2 ${ESTILOS_ADMIN.botonPeligro}`}>
+        <button type="button" onClick={eliminar} disabled={enCurso} className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}>
           Eliminar
         </button>
       </div>

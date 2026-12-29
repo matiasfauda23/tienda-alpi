@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Editar producto' };
 export default function PaginaEditarProducto({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
-      <EnlacePanel href="/admin/productos" className="mb-2 inline-block text-sm text-texto-suave hover:text-texto">
+      <EnlacePanel href="/admin/productos" className="mb-2 inline-flex min-h-11 items-center text-sm text-texto-suave hover:text-texto">
         ← Productos
       </EnlacePanel>
       <Suspense fallback={<CargandoAdmin />}>

@@ -185,7 +185,7 @@ function SeccionSubida() {
             onChange={alElegirArchivo}
             disabled={enCurso}
             aria-label="Elegir planilla"
-            className="mt-4 block text-sm text-texto file:mr-3 file:rounded-full file:border-0 file:bg-acento file:px-4 file:py-2 file:font-semibold file:text-white"
+            className="mt-4 block w-full text-base text-texto file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-acento file:px-5 file:text-sm file:font-semibold file:text-white"
           />
           {enCurso && <p className="mt-2 text-sm text-texto-suave">Revisando la planilla…</p>}
         </>

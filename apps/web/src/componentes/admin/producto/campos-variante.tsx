@@ -59,21 +59,23 @@ export function CamposVariante({ borrador, errores, alCambiar }: Props) {
       </Campo>
       <div className="flex flex-col gap-1 text-xs font-semibold text-texto-suave">
         Color en la tienda
-        <div className="flex h-[38px] items-center gap-2">
-          <input
-            type="checkbox"
-            aria-label="Mostrar un color"
-            checked={borrador.colorHex !== ''}
-            onChange={(evento) => cambiar('colorHex', evento.target.checked ? COLOR_INICIAL : '')}
-            className="size-4 accent-acento"
-          />
+        <div className="flex h-11 items-center gap-2">
+          <label className="flex h-11 w-9 items-center">
+            <input
+              type="checkbox"
+              aria-label="Mostrar un color"
+              checked={borrador.colorHex !== ''}
+              onChange={(evento) => cambiar('colorHex', evento.target.checked ? COLOR_INICIAL : '')}
+              className={ESTILOS_ADMIN.casilla}
+            />
+          </label>
           <input
             type="color"
             aria-label="Elegir color"
             disabled={borrador.colorHex === ''}
             value={borrador.colorHex || COLOR_INICIAL}
             onChange={(evento) => cambiar('colorHex', evento.target.value)}
-            className="h-8 w-12 cursor-pointer rounded border border-borde bg-superficie disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-11 w-14 cursor-pointer rounded border border-borde bg-superficie disabled:cursor-not-allowed disabled:opacity-40"
           />
           <span className="font-normal">{borrador.colorHex || 'Sin color'}</span>
         </div>

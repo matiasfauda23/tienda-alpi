@@ -95,18 +95,9 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
         </button>
         <button
           type="button"
-          onClick={eliminar}
-          disabled={enCurso || esUnica}
-          title={esUnica ? 'Un producto necesita al menos una variante.' : undefined}
-          className={ESTILOS_ADMIN.botonPeligro}
-        >
-          Eliminar
-        </button>
-        <button
-          type="button"
           onClick={() => setVerPrecios(!verPrecios)}
           aria-expanded={verPrecios}
-          className="text-sm font-semibold text-acento-oscuro hover:underline"
+          className={ESTILOS_ADMIN.botonTexto}
         >
           {verPrecios
             ? 'Ocultar precios por escala'
@@ -117,6 +108,15 @@ function FilaVariante({ producto, variante, alCambiar }: Props & { variante: Var
             Cambios guardados.
           </p>
         )}
+        <button
+          type="button"
+          onClick={eliminar}
+          disabled={enCurso || esUnica}
+          title={esUnica ? 'Un producto necesita al menos una variante.' : undefined}
+          className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}
+        >
+          Eliminar
+        </button>
       </div>
       <AvisoError mensaje={error} />
       {verPrecios && <EditorPreciosFijos producto={producto} variante={variante} alCambiar={alCambiar} />}

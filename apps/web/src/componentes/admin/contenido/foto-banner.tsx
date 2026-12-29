@@ -65,7 +65,7 @@ export function FotoBanner({ imagen, alGuardar }: Props) {
           />
         </label>
         {imagen && (
-          <button type="button" onClick={quitar} disabled={enCurso} className={ESTILOS_ADMIN.botonPeligro}>
+          <button type="button" onClick={quitar} disabled={enCurso} className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}>
             Quitar foto
           </button>
         )}

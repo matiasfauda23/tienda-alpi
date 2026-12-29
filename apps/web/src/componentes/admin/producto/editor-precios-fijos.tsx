@@ -133,7 +133,7 @@ export function EditorPreciosFijos({ producto, variante, alCambiar }: Props) {
           Guardar precios
         </button>
         {Object.values(borrador).some((texto) => texto !== '') && (
-          <button type="button" onClick={() => edicion.cambiar({})} className={ESTILOS_ADMIN.botonPeligro}>
+          <button type="button" onClick={() => edicion.cambiar({})} className={`ml-auto ${ESTILOS_ADMIN.botonPeligro}`}>
             Quitar todos (usar solo %)
           </button>
         )}

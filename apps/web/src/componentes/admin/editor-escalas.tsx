@@ -153,7 +153,7 @@ function FormularioEscalas({ escalas, guardado, alEditar, alGuardar }: PropsForm
                   type="button"
                   disabled={borradores.length === 1}
                   onClick={() => actualizar(borradores.filter((b) => b.clave !== borrador.clave))}
-                  className={`pb-2 ${ESTILOS_ADMIN.botonPeligro}`}
+                  className={`justify-self-end ${ESTILOS_ADMIN.botonPeligro}`}
                 >
                   Quitar
                 </button>

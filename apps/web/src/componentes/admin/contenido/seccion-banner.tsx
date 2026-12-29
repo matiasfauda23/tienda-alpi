@@ -48,12 +48,12 @@ export function SeccionBanner({ banner, alGuardar }: Props) {
     <>
       <AvisoBorrador borrador={edicion} />
       <div className="grid gap-4">
-        <label className="flex items-center gap-2 text-sm text-texto">
+        <label className="flex min-h-11 items-center gap-3 text-sm text-texto">
           <input
             type="checkbox"
             checked={borrador.visible}
             onChange={(evento) => edicion.cambiar({ ...borrador, visible: evento.target.checked })}
-            className="size-4 accent-acento"
+            className={ESTILOS_ADMIN.casilla}
           />
           Usar estos textos en el inicio (si no, se usan los textos por defecto)
         </label>

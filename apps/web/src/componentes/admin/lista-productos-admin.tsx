@@ -117,7 +117,7 @@ export function ListaProductosAdmin() {
                         type="button"
                         disabled={enCurso}
                         onClick={() => alternarActivo(producto)}
-                        className="text-xs font-semibold text-texto-suave underline hover:text-texto disabled:opacity-50"
+                        className={ESTILOS_ADMIN.botonSecundario}
                       >
                         {producto.activo ? 'Ocultar' : 'Mostrar'}
                       </button>

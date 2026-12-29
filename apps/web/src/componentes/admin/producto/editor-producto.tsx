@@ -107,7 +107,7 @@ function EditorProductoCargado({ id }: { id: string }) {
             href={`/productos/${datos.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-texto-suave underline hover:text-texto"
+            className="inline-flex min-h-11 items-center text-sm text-texto-suave underline hover:text-texto"
           >
             Ver en la tienda
           </a>

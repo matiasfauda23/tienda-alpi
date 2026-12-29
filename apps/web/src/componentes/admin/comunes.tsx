@@ -1,11 +1,19 @@
+/** Medidas para tocar cómodo con el dedo: 44 px de alto como mínimo. */
+const BASE_BOTON =
+  'inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2 text-center text-sm font-semibold transition disabled:opacity-50';
+
+/** Estilos del panel. Los campos usan 16 px (text-base) porque con menos el iPhone hace zoom al tocarlos. */
 export const ESTILOS_ADMIN = {
   campo:
-    'w-full rounded-lg border border-borde bg-fondo px-3 py-2 text-sm text-texto focus:border-acento focus:outline-none',
-  botonPrimario:
-    'rounded-full bg-acento px-5 py-2 text-sm font-semibold text-white transition hover:bg-acento-oscuro disabled:opacity-50',
-  botonSecundario:
-    'rounded-full border border-borde bg-superficie px-5 py-2 text-sm font-semibold text-texto transition hover:border-acento disabled:opacity-50',
-  botonPeligro: 'text-sm font-semibold text-oferta hover:underline disabled:opacity-50',
+    'min-h-11 w-full rounded-lg border border-borde bg-fondo px-3 py-2 text-base text-texto focus:border-acento focus:outline-none',
+  botonPrimario: `${BASE_BOTON} bg-acento text-white hover:bg-acento-oscuro`,
+  botonSecundario: `${BASE_BOTON} border border-borde bg-superficie text-texto hover:border-acento`,
+  botonPeligro: `${BASE_BOTON} border border-oferta/40 bg-superficie text-oferta hover:border-oferta`,
+  botonTexto:
+    'inline-flex min-h-11 items-center text-sm font-semibold text-acento-oscuro hover:underline disabled:opacity-50',
+  botonFlecha:
+    'inline-flex size-11 items-center justify-center rounded-lg border border-borde bg-superficie text-lg hover:border-acento disabled:opacity-30',
+  casilla: 'size-5 shrink-0 accent-acento',
 } as const;
 
 /** Indicador de carga de una sección del panel. */

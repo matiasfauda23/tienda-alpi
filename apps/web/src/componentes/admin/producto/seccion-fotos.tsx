@@ -14,8 +14,6 @@ import { ESTILO_TARJETA } from './campo';
 type Props = { producto: Producto; alCambiar: (producto: Producto) => void };
 type PropsFoto = Props & { imagen: ImagenProducto; ids: string[]; indice: number };
 
-const ESTILO_FLECHA = 'rounded border border-borde px-2 py-0.5 text-sm hover:border-acento disabled:opacity-30';
-
 /** Una foto: miniatura, texto alternativo, principal, orden y borrado. */
 function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
   const [texto, setTexto] = useState(imagen.textoAlternativo);
@@ -95,7 +93,7 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
             aria-label="Mover a la izquierda"
             disabled={enCurso || indice === 0}
             onClick={() => mover(indice - 1)}
-            className={ESTILO_FLECHA}
+            className={ESTILOS_ADMIN.botonFlecha}
           >
             ←
           </button>
@@ -104,7 +102,7 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
             aria-label="Mover a la derecha"
             disabled={enCurso || indice === ids.length - 1}
             onClick={() => mover(indice + 1)}
-            className={ESTILO_FLECHA}
+            className={ESTILOS_ADMIN.botonFlecha}
           >
             →
           </button>
@@ -118,12 +116,12 @@ function TarjetaFoto({ producto, imagen, ids, indice, alCambiar }: PropsFoto) {
                 pedirAdmin<Producto>(`${ruta}/${imagen.id}`, { metodo: 'PATCH', cuerpo: { esPrincipal: true } }),
               )
             }
-            className="text-xs font-semibold text-acento-oscuro hover:underline disabled:opacity-50"
+            className={ESTILOS_ADMIN.botonTexto}
           >
             Hacer principal
           </button>
         )}
-        <button type="button" disabled={enCurso} onClick={eliminar} className={ESTILOS_ADMIN.botonPeligro}>
+        <button type="button" disabled={enCurso} onClick={eliminar} className={`w-full ${ESTILOS_ADMIN.botonPeligro}`}>
           Eliminar
         </button>
       </div>
@@ -204,7 +202,7 @@ export function SeccionFotos({ producto, alCambiar }: Props) {
       )}
 
       {lugaresLibres > 0 ? (
-        <label className={`inline-block cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${enCurso ? 'opacity-50' : ''}`}>
+        <label className={`cursor-pointer ${ESTILOS_ADMIN.botonSecundario} ${enCurso ? 'opacity-50' : ''}`}>
           {progreso ?? '+ Subir fotos'}
           <input
             key={claveInput}

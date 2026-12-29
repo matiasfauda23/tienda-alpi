@@ -17,12 +17,12 @@ type PropsCasilla = { etiqueta: string; ayuda: string; marcada: boolean; alCambi
 /** Casilla de verificación con una ayuda corta debajo. */
 function Casilla({ etiqueta, ayuda, marcada, alCambiar }: PropsCasilla) {
   return (
-    <label className="flex items-start gap-2 text-sm text-texto">
+    <label className="flex min-h-11 items-start gap-3 text-sm text-texto">
       <input
         type="checkbox"
         checked={marcada}
         onChange={(evento) => alCambiar(evento.target.checked)}
-        className="mt-0.5 size-4 accent-acento"
+        className={ESTILOS_ADMIN.casilla}
       />
       <span>
         {etiqueta}

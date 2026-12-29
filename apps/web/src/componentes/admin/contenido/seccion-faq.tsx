@@ -13,7 +13,6 @@ import { PieSeccion } from './pie-seccion';
 
 const MAXIMO_PREGUNTAS = 50;
 const PREGUNTA_VACIA: PreguntaFrecuente = { pregunta: '', respuesta: '' };
-const ESTILO_FLECHA = 'rounded border border-borde px-2 py-0.5 text-sm hover:border-acento disabled:opacity-30';
 
 type Props = { preguntas: PreguntaFrecuente[]; alGuardar: (contenido: ContenidoSitio) => void };
 
@@ -56,7 +55,7 @@ export function SeccionFaq({ preguntas, alGuardar }: Props) {
           const visibles = edicion.mostrarErrores ? errores[indice] : {};
           return (
             <li key={indice} className="rounded-xl border border-borde bg-fondo p-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-texto-suave">Pregunta {indice + 1}</span>
                 <div className="flex items-center gap-2">
                   <button
@@ -64,7 +63,7 @@ export function SeccionFaq({ preguntas, alGuardar }: Props) {
                     aria-label="Subir"
                     disabled={indice === 0}
                     onClick={() => edicion.cambiar(moverElemento(lista, indice, indice - 1))}
-                    className={ESTILO_FLECHA}
+                    className={ESTILOS_ADMIN.botonFlecha}
                   >
                     ↑
                   </button>
@@ -73,14 +72,14 @@ export function SeccionFaq({ preguntas, alGuardar }: Props) {
                     aria-label="Bajar"
                     disabled={indice === lista.length - 1}
                     onClick={() => edicion.cambiar(moverElemento(lista, indice, indice + 1))}
-                    className={ESTILO_FLECHA}
+                    className={ESTILOS_ADMIN.botonFlecha}
                   >
                     ↓
                   </button>
                   <button
                     type="button"
                     onClick={() => edicion.cambiar(lista.filter((_, i) => i !== indice))}
-                    className={ESTILOS_ADMIN.botonPeligro}
+                    className={`ml-2 ${ESTILOS_ADMIN.botonPeligro}`}
                   >
                     Eliminar
                   </button>
